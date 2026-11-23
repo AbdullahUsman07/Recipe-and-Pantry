@@ -1,16 +1,19 @@
 
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:recipe_pantry/presentation/screens/home_screen.dart';
 
 
-import '../presentation/screens/home_screen.dart';
+import '../presentation/screens/recipe_detail_screen.dart';
 
 
 final GoRouter appRouter = GoRouter(
 
   routes: [
   GoRoute(path: '/',
-  builder: (context,state) => const RecipeDetailScreen()),
+  builder: (context,state) => const HomeScreen()),
+  GoRoute(path: '/recipe',
+  builder: (context, state) => const RecipeDetailScreen())
 
 ]);
 
