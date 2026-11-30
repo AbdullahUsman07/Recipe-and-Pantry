@@ -1,0 +1,109 @@
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import '../widgets/app_card.dart';
+import '../widgets/primary_button.dart';
+import '../widgets/shared_components.dart';
+
+class SettingsScreen extends StatelessWidget {
+  const SettingsScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Settings & Credits'),
+      ),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          const SectionTitle(title: 'ACCOUNT'),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      CircleAvatar(
+                        backgroundColor: scheme.primaryContainer,
+                        child: Icon(Icons.person_outline, color: scheme.onPrimaryContainer),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Guest',
+                              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                            ),
+                            const Text('Not signed in • Local device storage only'),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  PrimaryButton(
+                    label: 'Create account / Link this session',
+                    icon: Icons.link,
+                    onPressed: () => context.push('/auth'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          const SectionTitle(title: 'EXPIRY ALERTS'),
+          const AppCard(
+            title: '3 days before & 1 day before',
+            subtitle: 'Scheduled daily at 09:00',
+            icon: Icons.notifications_active_outlined,
+            trailing: Chip(label: Text('09:00')),
+          ),
+          const SizedBox(height: 12),
+          const SectionTitle(title: 'SYNC'),
+          AppCard(
+            title: 'Last synced 2 minutes ago',
+            subtitle: '0 changes waiting to upload',
+            icon: Icons.cloud_done_outlined,
+            trailing: TextButton(
+              onPressed: () {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('All local changes synced')),
+                );
+              },
+              child: const Text('Sync now'),
+            ),
+          ),
+          const SizedBox(height: 12),
+          const SectionTitle(title: 'CREDITS'),
+          const AppCard(
+            title: 'TheMealDB',
+            subtitle: 'Recipe data provided by TheMealDB (www.themealdb.com)',
+            icon: Icons.restaurant_menu,
+            trailing: SizedBox.shrink(),
+          ),
+          const AppCard(
+            title: 'Open Food Facts',
+            subtitle: 'Barcode product names from Open Food Facts',
+            icon: Icons.qr_code,
+            trailing: SizedBox.shrink(),
+          ),
+          const SizedBox(height: 16),
+          PrimaryButton(
+            label: 'Sign out',
+            icon: Icons.logout,
+            isOutlined: true,
+            onPressed: () => context.go('/welcome'),
+          ),
+        ],
+      ),
+    );
+  }
+}
