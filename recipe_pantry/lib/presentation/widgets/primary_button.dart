@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../app/spacing.dart';
 
 class PrimaryButton extends StatelessWidget {
   final String label;
@@ -21,7 +22,7 @@ class PrimaryButton extends StatelessWidget {
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
         Icon(icon, size: 18),
-              const SizedBox(width: 8),
+              const SizedBox(width: Gap.s),
               Flexible(
                 child: Text(
                   label,

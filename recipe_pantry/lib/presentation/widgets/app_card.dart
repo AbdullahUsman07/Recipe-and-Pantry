@@ -1,5 +1,6 @@
 
 import 'package:flutter/material.dart';
+import '../../app/spacing.dart';
 
 class AppCard extends StatelessWidget {
   final String title;
@@ -22,7 +23,7 @@ class AppCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Card(  
-      margin: const EdgeInsets.only(bottom: 8),
+      margin: const EdgeInsets.only(bottom: Gap.s),
       child: ListTile(
         leading: Icon(icon, color: iconColor,),
         title: Text(

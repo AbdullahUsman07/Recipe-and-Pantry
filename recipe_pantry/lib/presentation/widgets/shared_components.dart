@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../app/spacing.dart';
 
 class SectionTitle extends StatelessWidget {
   final String title;
@@ -15,7 +16,7 @@ class SectionTitle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsetsGeometry.symmetric(vertical: 8),
+      padding: const EdgeInsetsGeometry.symmetric(vertical: Gap.s),
       child: Row(
         children: [
           Expanded(
@@ -62,10 +63,10 @@ class ImagePlaceholder extends StatelessWidget {
             Icon(icon, size: 44, color: scheme.onSecondaryContainer),
             if (badgeText != null)
               Positioned(
-                top: 8,
-                right: 8,
+                top: Gap.s,
+                right: Gap.s,
                 child: Chip(
-                  label: Text(badgeText!, style: const TextStyle(fontSize: 12)),
+                  label: Text(badgeText!, style: Theme.of(context).textTheme.labelSmall),
                 ),
               ),
           ],
@@ -82,7 +83,7 @@ class AttributionFooter extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsetsGeometry.symmetric(vertical: 16),
+      padding: const EdgeInsetsGeometry.symmetric(vertical: Gap.m),
       child: Text('Recipe data provided by TheMealDB - www.themealdb.com',
       textAlign: TextAlign.center,
       style: Theme.of(context).textTheme.bodySmall?.copyWith(
