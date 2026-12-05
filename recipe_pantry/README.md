@@ -1,17 +1,48 @@
 # recipe_pantry
 
-A new Flutter project.
+## Audit and Event Map
 
-## Getting Started
+| Screen | What the user does | What the app does | Done |
+| :--- | :--- | :--- | :---: |
+| 01 Welcome | Taps Continue as guest | Navigates to `/home` offline with local state | ☑ |
+| 01 Welcome | Taps Sign in / Register | Pushes `/auth` | ☑ |
+| 02 Auth | Taps Continue with invalid email/password | Shows inline validation errors under fields, stays on screen | ☑ |
+| 02 Auth | Taps Continue with valid email & password | Navigates to `/home` | ☑ |
+| 02 Auth | Toggles Sign in / Register or taps Skip for now | Switches form mode / navigates to `/home` | ☑ |
+| 03 Home | Taps an Expiring Soon item card | Pushes `/item-detail/:id` for that specific pantry item | ☑ |
+| 03 Home | Taps a Cook Now recipe card | Pushes `/recipe-detail/:id` for that specific recipe | ☑ |
+| 03 Home | Taps Scan a barcode / Add an item / Settings | Pushes `/scan`, `/add-item`, or `/settings` | ☑ |
+| 04 Pantry | Taps a storage zone chip (All, Fridge, Freezer, etc.) | Filters list by zone or displays empty-shelf state | ☑ |
+| 04 Pantry | Swipes a pantry row left (`Dismissible`) | Removes item from `pantryProvider` and shows `SnackBar` with Undo button | ☑ |
+| 04 Pantry | Taps a pantry item or `+` FAB | Pushes `/item-detail/:id` or `/add-item` | ☑ |
+| 05 Item Detail | Taps Star icon / Mark as Staple | Toggles `isFavorite` on that item in `pantryProvider` | ☑ |
+| 05 Item Detail | Taps Edit icon / Edit Item | Pushes `/edit-item/:id` pre-filled with that item's data | ☑ |
+| 05 Item Detail | Taps Delete icon | Opens `"Delete this item?"` dialog, removes item on confirm, pops back | ☑ |
+| 06 Add / Edit | Taps Save with an empty item name | Shows `"Please enter an item name"`, stays on screen | ☑ |
+| 06 Add / Edit | Taps Save with valid fields | Adds/updates item in `pantryProvider`, shows `"Saved"`, pops back | ☑ |
+| 07 Scan Barcode | Toggles torch or switches demo scan state | Updates torch icon / previews Cached, Online, or Unknown state | ☑ |
+| 07 Scan Barcode | Taps Add to Pantry or Enter manually | Adds scanned item to `pantryProvider` or pushes `/add-item` | ☑ |
+| 08 Recipes | Types in Search recipes... or taps category chip | Filters recipe list live by query and category | ☑ |
+| 08 Recipes | Taps any recipe card | Pushes `/recipe-detail/:id` for that exact recipe | ☑ |
+| 09 Recipe Detail | Taps Add X missing to shopping list | Appends missing ingredients to `shoppingListProvider` and goes to `/shopping-list` | ☑ |
+| 10 Shopping List | Submits a new item in Add an item... | Adds item to `TO BUY` in `shoppingListProvider` | ☑ |
+| 10 Shopping List | Taps a checkbox on a grocery item | Moves item between `TO BUY` and `IN THE TROLLEY` | ☑ |
+| 10 Shopping List | Taps Move X checked items to pantry | Transfers checked items into `pantryProvider` and navigates to `/pantry` | ☑ |
+| 11 Settings | Toggles the Expiry Alerts Switch | Updates notification reminder state in `settingsProvider` | ☑ |
+| 11 Settings | Taps Sync now or Sign out | Updates sync timestamp with `SnackBar` / navigates to `/welcome` | ☑ |
 
-This project is a starting point for a Flutter application.
+## Layout
 
-A few resources to get you started if this is your first Flutter project:
+### Layout Refinement Checklist
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+- [x] Consistent `AppBar` style, clear title, and back navigation across screens
+- [x] Spacing standardized using `Gap` (`8`, `16`, `24`)
+- [x] Typography uses `Theme.of(context).textTheme` instead of hard-coded font sizes
+- [x] Tested with zero overflow stripes at `360 px`, `600 px`, and `1000 px` widths
+- [x] Forms wrapped in scrollable containers (`ListView`) so the keyboard never hides fields
+- [x] Minimum `48 px` tap targets on primary buttons and interactive tiles
+- [x] Readable text contrast across both light and dark themes (`ThemeMode.system`)
+- [x] Shared widgets (`AppCard`, `PrimaryButton`, `SectionTitle`, `ScreenBody`) reused consistently
+- [x] Empty-list states and loading indicators present
+- [x] Responsive multi-column grid via `LayoutBuilder` on wide screens (`> 600 px` and `> 900 px`)
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
