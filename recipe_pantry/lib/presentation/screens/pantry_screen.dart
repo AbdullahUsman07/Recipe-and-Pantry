@@ -153,27 +153,63 @@ class _PantryScreenState extends ConsumerState<PantryScreen> {
                         ...filteredItems
                             .where((i) => i.zone == zone)
                             .map(
-                              (item) => Card(
-                                margin: const EdgeInsets.only(bottom: 8),
-                                child: ListTile(
-                                  leading: Icon(
-                                    Icons.circle,
-                                    size: 14,
-                                    color: _statusColor(item.status, scheme),
+                              (item) => Dismissible(
+                                key: ValueKey(item.id),
+                                direction: DismissDirection.endToStart,
+                                background: Container(
+                                  margin: const EdgeInsets.only(bottom: 8),
+                                  padding: const EdgeInsets.only(right: 20),
+                                  alignment: Alignment.centerRight,
+                                  decoration: BoxDecoration(
+                                    color: scheme.error,
+                                    borderRadius: BorderRadius.circular(12),
                                   ),
-                                  title: Text(
-                                    item.isFavorite
-                                        ? '★ ${item.name}'
-                                        : item.name,
-                                    style: const TextStyle(
-                                        fontWeight: FontWeight.w600),
+                                  child: Icon(Icons.delete_outline,
+                                      color: scheme.onError),
+                                ),
+                                onDismissed: (_){
+                                  final originalIndex = allItems
+                                      .indexWhere((i) => i.id == item.id);
+                                  ref
+                                      .read(pantryProvider.notifier)
+                                      .remove(item.id);
+                                  ScaffoldMessenger.of(context)
+                                    ..clearSnackBars()
+                                    ..showSnackBar(
+                                      SnackBar(
+                                        content:
+                                            Text('Removed ${item.name}'),
+                                        action: SnackBarAction(
+                                          label: 'Undo',
+                                          onPressed: () => ref
+                                              .read(pantryProvider.notifier)
+                                              .restoreAt(originalIndex, item),
+                                        ),
+                                      ),
+                                    );
+                                },
+                                child: Card(
+                                  margin: const EdgeInsets.only(bottom: 8),
+                                  child: ListTile(
+                                    leading: Icon(
+                                      Icons.circle,
+                                      size: 14,
+                                      color: _statusColor(item.status, scheme),
+                                    ),
+                                    title: Text(
+                                      item.isFavorite
+                                          ? '★ ${item.name}'
+                                          : item.name,
+                                      style: const TextStyle(
+                                          fontWeight: FontWeight.w600),
+                                    ),
+                                    subtitle: Text(item.expiryLabel),
+                                    trailing: Chip(
+                                      label: Text(item.quantity),
+                                      visualDensity: VisualDensity.compact,
+                                    ),
+                                    onTap: () => context.push('/item-detail/${item.id}'),
                                   ),
-                                  subtitle: Text(item.expiryLabel),
-                                  trailing: Chip(
-                                    label: Text(item.quantity),
-                                    visualDensity: VisualDensity.compact,
-                                  ),
-                                  onTap: () => context.push('/item-detail/${item.id}'),
                                 ),
                               ),
                             ),
