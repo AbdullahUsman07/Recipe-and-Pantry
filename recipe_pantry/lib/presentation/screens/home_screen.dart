@@ -106,7 +106,7 @@ class HomeScreen extends StatelessWidget {
           PrimaryButton(
             label: 'Scan a Barcode',
             icon: Icons.qr_code_scanner,
-            onPressed: () => context.push('/scanner'),
+            onPressed: () => context.push('/scan'),
           ),
           const SizedBox(height: 8),
           PrimaryButton(

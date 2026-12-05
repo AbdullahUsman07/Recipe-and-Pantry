@@ -31,6 +31,7 @@ class _ShoppingListScreenState extends State<ShoppingListScreen> {
     final current = _items[index];
     setState(() {
       _items[index] = ShoppingItem(
+        id: current.id,
         name: current.name,
         quantity: current.quantity,
         fromRecipe: current.fromRecipe,
@@ -45,7 +46,12 @@ class _ShoppingListScreenState extends State<ShoppingListScreen> {
     setState(() {
       _items.insert(
         0,
-        ShoppingItem(name: text, quantity: '1 pc', fromRecipe: false),
+        ShoppingItem(
+          id: DateTime.now().millisecondsSinceEpoch.toString(),
+          name: text,
+          quantity: '1 pc',
+          fromRecipe: false,
+        ),
       );
       _addController.clear();
     });

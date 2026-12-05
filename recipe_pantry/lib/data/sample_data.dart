@@ -17,6 +17,25 @@ class PantryItem{
     required this.expiryLabel,
     required this.status
   });
+
+
+  PantryItem copyWith({
+    String? id,
+    String? name,
+    String? quantity,
+    String? zone,
+    String? expiryLabel,
+    FreshnessStatus? status,
+  }) {
+    return PantryItem(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      quantity: quantity ?? this.quantity,
+      zone: zone ?? this.zone,
+      expiryLabel: expiryLabel ?? this.expiryLabel,
+      status: status ?? this.status,
+    );
+  }
 }
 
 class RecipeItem{
@@ -48,17 +67,59 @@ class RecipeItem{
 }
 
 class ShoppingItem{
+  final String id;
   final String name;
   final String quantity;
   final bool fromRecipe;
   final bool checked;
 
   const ShoppingItem({
+    required this.id,
     required this.name,
     required this.quantity,
     this.fromRecipe = false,
     this.checked = false,
   });
+
+  ShoppingItem copyWith({
+    String? id,
+    String? name,
+    String? quantity,
+    bool? fromRecipe,
+    bool? checked,
+  }) {
+    return ShoppingItem(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      quantity: quantity ?? this.quantity,
+      fromRecipe: fromRecipe ?? this.fromRecipe,
+      checked: checked ?? this.checked,
+    );
+  }
+}
+
+class AppSettings {
+  final bool expiryAlertsEnabled;
+  final String alertTime;
+  final String lastSynced;
+
+  const AppSettings({
+    required this.expiryAlertsEnabled,
+    required this.alertTime,
+    required this.lastSynced,
+  });
+
+  AppSettings copyWith({
+    bool? expiryAlertsEnabled,
+    String? alertTime,
+    String? lastSynced,
+  }) {
+    return AppSettings(
+      expiryAlertsEnabled: expiryAlertsEnabled ?? this.expiryAlertsEnabled,
+      alertTime: alertTime ?? this.alertTime,
+      lastSynced: lastSynced ?? this.lastSynced,
+    );
+  }
 }
 
 const List<PantryItem> samplePantryItems = [
@@ -203,13 +264,13 @@ const List<RecipeItem> sampleRecipes = [
 ];
 
 const List<ShoppingItem> sampleShoppingItems = [
-  ShoppingItem(name: 'Fettuccine', quantity: '400 g', fromRecipe: true, checked: false),
-  ShoppingItem(name: 'Parmesan', quantity: '1 cup', fromRecipe: true, checked: false),
-  ShoppingItem(name: 'Eggs', quantity: '12 pcs', fromRecipe: false, checked: false),
-  ShoppingItem(name: 'Tomatoes', quantity: '1 kg', fromRecipe: false, checked: false),
-  ShoppingItem(name: 'Milk', quantity: '2 L', fromRecipe: false, checked: true),
-  ShoppingItem(name: 'Butter', quantity: '2 pcs', fromRecipe: false, checked: true),
-  ShoppingItem(name: 'Yoghurt', quantity: '400 g', fromRecipe: false, checked: true),
+  ShoppingItem(id: 's1',name: 'Fettuccine', quantity: '400 g', fromRecipe: true, checked: false),
+  ShoppingItem(id: 's2',name: 'Parmesan', quantity: '1 cup', fromRecipe: true, checked: false),
+  ShoppingItem(id: 's3',name: 'Eggs', quantity: '12 pcs', fromRecipe: false, checked: false),
+  ShoppingItem(id: 's4',name: 'Tomatoes', quantity: '1 kg', fromRecipe: false, checked: false),
+  ShoppingItem(id:'s5',name: 'Milk', quantity: '2 L', fromRecipe: false, checked: true),
+  ShoppingItem(id:'s6',name: 'Butter', quantity: '2 pcs', fromRecipe: false, checked: true),
+  ShoppingItem(id:'s7',name: 'Yoghurt', quantity: '400 g', fromRecipe: false, checked: true),
 ];
 
 const List<String> sampleIngredientSuggestions = [
