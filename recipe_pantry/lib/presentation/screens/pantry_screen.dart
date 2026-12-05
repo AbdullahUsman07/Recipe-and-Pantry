@@ -1,17 +1,19 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:recipe_pantry/data/app_providers.dart';
 import '../../data/sample_data.dart';
 import '../widgets/primary_button.dart';
 import '../widgets/shared_components.dart';
 
-class PantryScreen extends StatefulWidget {
+class PantryScreen extends ConsumerStatefulWidget {
   const PantryScreen({super.key});
 
   @override
-  State<PantryScreen> createState() => _PantryScreenState();
+  ConsumerState<PantryScreen> createState() => _PantryScreenState();
 }
 
-class _PantryScreenState extends State<PantryScreen> {
+class _PantryScreenState extends ConsumerState<PantryScreen> {
   String _selectedZone = 'All';
   static const _zones = ['All', 'Fridge', 'Freezer', 'Pantry', 'Spices'];
 
@@ -31,12 +33,15 @@ class _PantryScreenState extends State<PantryScreen> {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final allItems = ref.watch(pantryProvider);
     final filteredItems = _selectedZone == 'All'
-        ? samplePantryItems
-        : samplePantryItems.where((i) => i.zone == _selectedZone).toList();
+        ? allItems
+        : allItems.where((i) => i.zone == _selectedZone).toList();
 
     final zonesToRender = _selectedZone == 'All'
-        ? ['Fridge', 'Pantry']
+        ? ['Fridge', 'Freezer', 'Pantry', 'Spices']
+            .where((z) => filteredItems.any((i) => i.zone == z))
+            .toList()
         : [_selectedZone];
 
     return Scaffold(
@@ -157,15 +162,18 @@ class _PantryScreenState extends State<PantryScreen> {
                                     color: _statusColor(item.status, scheme),
                                   ),
                                   title: Text(
-                                    item.name,
-                                    style: const TextStyle(fontWeight: FontWeight.w600),
+                                    item.isFavorite
+                                        ? '★ ${item.name}'
+                                        : item.name,
+                                    style: const TextStyle(
+                                        fontWeight: FontWeight.w600),
                                   ),
                                   subtitle: Text(item.expiryLabel),
                                   trailing: Chip(
                                     label: Text(item.quantity),
                                     visualDensity: VisualDensity.compact,
                                   ),
-                                  onTap: () => context.push('/add-item'),
+                                  onTap: () => context.push('/item-detail/${item.id}'),
                                 ),
                               ),
                             ),

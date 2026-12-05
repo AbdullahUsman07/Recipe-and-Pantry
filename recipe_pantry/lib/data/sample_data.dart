@@ -8,6 +8,7 @@ class PantryItem{
   final String zone; // Fridge, Freezer, Pantry, Spices
   final String expiryLabel;
   final FreshnessStatus status;
+  final bool isFavorite;
 
   const PantryItem({
     required this.id,
@@ -15,7 +16,8 @@ class PantryItem{
     required this.quantity,
     required this.zone,
     required this.expiryLabel,
-    required this.status
+    required this.status,
+    this.isFavorite = false
   });
 
 
@@ -26,6 +28,7 @@ class PantryItem{
     String? zone,
     String? expiryLabel,
     FreshnessStatus? status,
+    bool? isFavorite,
   }) {
     return PantryItem(
       id: id ?? this.id,
@@ -34,6 +37,7 @@ class PantryItem{
       zone: zone ?? this.zone,
       expiryLabel: expiryLabel ?? this.expiryLabel,
       status: status ?? this.status,
+      isFavorite: isFavorite ?? this.isFavorite,
     );
   }
 }

@@ -13,6 +13,7 @@ import '../presentation/screens/scan_barcode_screen.dart';
 import '../presentation/screens/recipe_screen.dart';
 import '../presentation/screens/shopping_list_screen.dart';
 import '../presentation/screens/settings_screen.dart';
+import '../presentation/screens/item_detail_screen.dart';
 
 
 final GoRouter appRouter = GoRouter(
@@ -55,12 +56,26 @@ final GoRouter appRouter = GoRouter(
       builder: (context, state) => const AddItemScreen(),
     ),
     GoRoute(
+      path: '/edit-item/:id',
+      builder: (context, state) => AddItemScreen(
+        itemId: state.pathParameters['id'],
+      ),
+    ),
+    GoRoute(
       path: '/scan',
       builder: (context, state) => const ScanBarcodeScreen(),
     ),
     GoRoute(
-      path: '/recipe-detail',
-      builder: (context, state) => const RecipeDetailScreen(),
+      path: '/item-detail/:id',
+      builder: (context, state) => ItemDetailScreen(
+        itemId: state.pathParameters['id']!,
+      ),
+    ),
+    GoRoute(
+      path: '/recipe-detail/:id',
+      builder: (context, state) => RecipeDetailScreen(
+        recipeId: state.pathParameters['id']!,
+      ),
     ),
     GoRoute(
       path: '/settings',

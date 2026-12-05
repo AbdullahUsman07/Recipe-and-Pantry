@@ -38,6 +38,13 @@ class PantryNotifier extends Notifier<List<PantryItem>>{
     state = state.where((item) => item.id != id).toList();
   }
 
+  void toggleFavorite(String id) {
+    state = [
+      for (final item in state)
+        if (item.id == id) item.copyWith(isFavorite: !item.isFavorite) else item,
+    ];
+  }
+
   void restoreAt(int index, PantryItem item) {
     final copy = List<PantryItem>.of(state);
     final safeIndex = index.clamp(0, copy.length);

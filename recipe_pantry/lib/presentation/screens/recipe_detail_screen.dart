@@ -2,16 +2,27 @@
 
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import '../../data/sample_data.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../data/app_providers.dart';
 import '../widgets/primary_button.dart';
 import '../widgets/shared_components.dart';
 
-class RecipeDetailScreen extends StatelessWidget {
-  const RecipeDetailScreen({super.key});
+class RecipeDetailScreen extends ConsumerWidget {
+  final String recipeId;
+  const RecipeDetailScreen({super.key, required this.recipeId});
 
   @override
-  Widget build(BuildContext context) {
-    final recipe = sampleRecipes.first;
+  Widget build(BuildContext context, WidgetRef ref) {
+    final recipes = ref.watch(recipesProvider);
+    final index = recipes.indexWhere((r) => r.id == recipeId);
+    if (index == -1) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Recipe Detail')),
+        body: const Center(child: Text('Recipe not found')),
+      );
+    }
+
+    final recipe = recipes[index];
     final scheme = Theme.of(context).colorScheme;
 
 

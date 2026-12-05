@@ -80,7 +80,7 @@ class _RecipesScreenState extends State<RecipesScreen> {
                 margin: const EdgeInsets.only(bottom: 12),
                 child: InkWell(
                   borderRadius: BorderRadius.circular(12),
-                  onTap: () => context.push('/recipe-detail'),
+                  onTap: () => context.push('/recipe-detail/${recipe.id}'),
                   child: Padding(
                     padding: const EdgeInsets.all(12),
                     child: Row(
