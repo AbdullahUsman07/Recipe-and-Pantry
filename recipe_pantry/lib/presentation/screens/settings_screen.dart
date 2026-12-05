@@ -1,15 +1,18 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../data/app_providers.dart';
 import '../widgets/app_card.dart';
 import '../widgets/primary_button.dart';
 import '../widgets/shared_components.dart';
 
-class SettingsScreen extends StatelessWidget {
+class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final scheme = Theme.of(context).colorScheme;
+    final settings = ref.watch(settingsProvider);
 
     return Scaffold(
       appBar: AppBar(
@@ -60,11 +63,17 @@ class SettingsScreen extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           const SectionTitle(title: 'EXPIRY ALERTS'),
-          const AppCard(
+          AppCard(
             title: '3 days before & 1 day before',
-            subtitle: 'Scheduled daily at 09:00',
+            subtitle: settings.expiryAlertsEnabled
+                ? 'Scheduled daily at ${settings.alertTime}'
+                : 'Notifications disabled',
             icon: Icons.notifications_active_outlined,
-            trailing: Chip(label: Text('09:00')),
+            trailing: Switch(
+              value: settings.expiryAlertsEnabled,
+              onChanged: (val) =>
+                  ref.read(settingsProvider.notifier).toggleExpiryAlerts(val),
+            ),
           ),
           const SizedBox(height: 12),
           const SectionTitle(title: 'SYNC'),
@@ -74,6 +83,7 @@ class SettingsScreen extends StatelessWidget {
             icon: Icons.cloud_done_outlined,
             trailing: TextButton(
               onPressed: () {
+                ref.read(settingsProvider.notifier).syncNow();
                 ScaffoldMessenger.of(context).showSnackBar(
                   const SnackBar(content: Text('All local changes synced')),
                 );

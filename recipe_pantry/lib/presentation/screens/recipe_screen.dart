@@ -1,16 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import '../../data/sample_data.dart';
+import 'package:recipe_pantry/data/app_providers.dart';
 import '../widgets/shared_components.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-class RecipesScreen extends StatefulWidget {
+class RecipesScreen extends ConsumerStatefulWidget {
   const RecipesScreen({super.key});
 
   @override
-  State<RecipesScreen> createState() => _RecipesScreenState();
+  ConsumerState<RecipesScreen> createState() => _RecipesScreenState();
 }
 
-class _RecipesScreenState extends State<RecipesScreen> {
+class _RecipesScreenState extends ConsumerState<RecipesScreen> {
   String _query = '';
   String _selectedCategory = 'Pantry';
   static const _categories = ['Pantry', 'Chicken', 'Dessert', 'Vegan', 'Beef'];
@@ -18,7 +19,8 @@ class _RecipesScreenState extends State<RecipesScreen> {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final filteredRecipes = sampleRecipes.where((r) {
+    final recipes = ref.watch(recipesProvider);
+    final filteredRecipes = recipes.where((r) {
       final matchesSearch =
           _query.isEmpty ||
           r.title.toLowerCase().contains(_query.toLowerCase());

@@ -1,25 +1,19 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import '../../data/sample_data.dart';
+import '../../data/app_providers.dart';
 import '../widgets/primary_button.dart';
 import '../widgets/shared_components.dart';
 
-class ShoppingListScreen extends StatefulWidget {
+class ShoppingListScreen extends ConsumerStatefulWidget {
   const ShoppingListScreen({super.key});
 
   @override
-  State<ShoppingListScreen> createState() => _ShoppingListScreenState();
+  ConsumerState<ShoppingListScreen> createState() => _ShoppingListScreenState();
 }
 
-class _ShoppingListScreenState extends State<ShoppingListScreen> {
+class _ShoppingListScreenState extends ConsumerState<ShoppingListScreen> {
   final _addController = TextEditingController();
-  late List<ShoppingItem> _items;
-
-  @override
-  void initState() {
-    super.initState();
-    _items = List.of(sampleShoppingItems);
-  }
 
   @override
   void dispose() {
@@ -27,49 +21,19 @@ class _ShoppingListScreenState extends State<ShoppingListScreen> {
     super.dispose();
   }
 
-  void _toggleItem(int index) {
-    final current = _items[index];
-    setState(() {
-      _items[index] = ShoppingItem(
-        id: current.id,
-        name: current.name,
-        quantity: current.quantity,
-        fromRecipe: current.fromRecipe,
-        checked: !current.checked,
-      );
-    });
-  }
-
   void _addNewItem() {
     final text = _addController.text.trim();
     if (text.isEmpty) return;
-    setState(() {
-      _items.insert(
-        0,
-        ShoppingItem(
-          id: DateTime.now().millisecondsSinceEpoch.toString(),
-          name: text,
-          quantity: '1 pc',
-          fromRecipe: false,
-        ),
-      );
-      _addController.clear();
-    });
+    ref.read(shoppingListProvider.notifier).add(text);
+    _addController.clear();
   }
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final toBuy = _items
-        .asMap()
-        .entries
-        .where((e) => !e.value.checked)
-        .toList();
-    final inTrolley = _items
-        .asMap()
-        .entries
-        .where((e) => e.value.checked)
-        .toList();
+    final items = ref.watch(shoppingListProvider);
+    final toBuy = items.where((e) => !e.checked).toList();
+    final inTrolley = items.where((e) => e.checked).toList();
 
     return Scaffold(
       appBar: AppBar(
@@ -78,7 +42,7 @@ class _ShoppingListScreenState extends State<ShoppingListScreen> {
           Padding(
             padding: const EdgeInsets.only(right: 12),
             child: Chip(
-              label: Text('${inTrolley.length} of ${_items.length} checked'),
+              label: Text('${inTrolley.length} of ${items.length} checked'),
               visualDensity: VisualDensity.compact,
             ),
           ),
@@ -102,58 +66,68 @@ class _ShoppingListScreenState extends State<ShoppingListScreen> {
             ),
           ),
           Expanded(
-            child: ListView(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              children: [
-                SectionTitle(title: 'TO BUY (${toBuy.length})'),
-                ...toBuy.map(
-                  (entry) => Card(
-                    margin: const EdgeInsets.only(bottom: 8),
-                    child: CheckboxListTile(
-                      controlAffinity: ListTileControlAffinity.leading,
-                      value: false,
-                      onChanged: (_) => _toggleItem(entry.key),
-                      title: Text(
-                        entry.value.name,
-                        style: const TextStyle(fontWeight: FontWeight.w600),
-                      ),
-                      subtitle: Text(entry.value.quantity),
-                      secondary: entry.value.fromRecipe
-                          ? Chip(
-                              label: const Text(
-                                'RECIPE',
-                                style: TextStyle(fontSize: 10),
-                              ),
-                              backgroundColor: scheme.secondaryContainer,
-                              visualDensity: VisualDensity.compact,
-                            )
-                          : null,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 8),
-                SectionTitle(title: 'IN THE TROLLEY (${inTrolley.length})'),
-                ...inTrolley.map(
-                  (entry) => Card(
-                    margin: const EdgeInsets.only(bottom: 8),
-                    child: CheckboxListTile(
-                      controlAffinity: ListTileControlAffinity.leading,
-                      value: true,
-                      onChanged: (_) => _toggleItem(entry.key),
-                      title: Text(
-                        entry.value.name,
-                        style: TextStyle(
-                          decoration: TextDecoration.lineThrough,
-                          color: scheme.onSurfaceVariant,
+            child: items.isEmpty
+                ? const Center(
+                    child: Text('Your shopping list is empty. Add an item above.'),
+                  )
+                : ListView(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    children: [
+                      SectionTitle(title: 'TO BUY (${toBuy.length})'),
+                      ...toBuy.map(
+                        (item) => Card(
+                          margin: const EdgeInsets.only(bottom: 8),
+                          child: CheckboxListTile(
+                            controlAffinity: ListTileControlAffinity.leading,
+                            value: false,
+                            onChanged: (_) => ref
+                                .read(shoppingListProvider.notifier)
+                                .toggle(item.id),
+                            title: Text(
+                              item.name,
+                              style:
+                                  const TextStyle(fontWeight: FontWeight.w600),
+                            ),
+                            subtitle: Text(item.quantity),
+                            secondary: item.fromRecipe
+                                ? Chip(
+                                    label: const Text(
+                                      'RECIPE',
+                                      style: TextStyle(fontSize: 10),
+                                    ),
+                                    backgroundColor: scheme.secondaryContainer,
+                                    visualDensity: VisualDensity.compact,
+                                  )
+                                : null,
+                          ),
                         ),
                       ),
-                      subtitle: Text(entry.value.quantity),
-                    ),
+                      const SizedBox(height: 8),
+                      SectionTitle(
+                          title: 'IN THE TROLLEY (${inTrolley.length})'),
+                      ...inTrolley.map(
+                        (item) => Card(
+                          margin: const EdgeInsets.only(bottom: 8),
+                          child: CheckboxListTile(
+                            controlAffinity: ListTileControlAffinity.leading,
+                            value: true,
+                            onChanged: (_) => ref
+                                .read(shoppingListProvider.notifier)
+                                .toggle(item.id),
+                            title: Text(
+                              item.name,
+                              style: TextStyle(
+                                decoration: TextDecoration.lineThrough,
+                                color: scheme.onSurfaceVariant,
+                              ),
+                            ),
+                            subtitle: Text(item.quantity),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                    ],
                   ),
-                ),
-                const SizedBox(height: 16),
-              ],
-            ),
           ),
           if (inTrolley.isNotEmpty)
             SafeArea(
@@ -163,11 +137,12 @@ class _ShoppingListScreenState extends State<ShoppingListScreen> {
                 child: PrimaryButton(
                   label: 'Move ${inTrolley.length} checked items to pantry',
                   onPressed: () {
+                    final count = inTrolley.length;
+                    ref.read(pantryProvider.notifier).addFromShopping(inTrolley);
+                    ref.read(shoppingListProvider.notifier).removeChecked();
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
-                        content: Text(
-                          'Moved ${inTrolley.length} items to Pantry',
-                        ),
+                        content: Text('Moved $count items to Pantry'),
                       ),
                     );
                     context.go('/pantry');

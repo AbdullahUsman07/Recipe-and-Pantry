@@ -1,17 +1,20 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../data/app_providers.dart';
+import '../../data/sample_data.dart';
 import '../widgets/primary_button.dart';
 
 enum _ScanDemoState { cached, lookingUp, unknown }
 
-class ScanBarcodeScreen extends StatefulWidget {
+class ScanBarcodeScreen extends ConsumerStatefulWidget {
   const ScanBarcodeScreen({super.key});
 
   @override
-  State<ScanBarcodeScreen> createState() => _ScanBarcodeScreenState();
+  ConsumerState<ScanBarcodeScreen> createState() => _ScanBarcodeScreenState();
 }
 
-class _ScanBarcodeScreenState extends State<ScanBarcodeScreen> {
+class _ScanBarcodeScreenState extends ConsumerState<ScanBarcodeScreen> {
   bool _torchOn = false;
   _ScanDemoState _demoState = _ScanDemoState.cached;
 
@@ -146,7 +149,20 @@ class _ScanBarcodeScreenState extends State<ScanBarcodeScreen> {
                   PrimaryButton(
                     label: 'Add to Pantry',
                     icon: Icons.check,
-                    onPressed: () => context.pop(),
+                    onPressed: () {
+                      ref.read(pantryProvider.notifier).add(
+                            name: 'Nestlé Milkpak',
+                            quantity: '1 L',
+                            zone: 'Fridge',
+                            expiryLabel: 'Expires in 14 days',
+                            status: FreshnessStatus.fresh,
+                          );
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                            content: Text('Added Nestlé Milkpak 1 L to Pantry')),
+                      );
+                      context.pop();
+                    },
                   ),
                 ] else if (_demoState == _ScanDemoState.lookingUp) ...[
                   const Row(
