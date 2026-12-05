@@ -5,17 +5,69 @@ import 'package:recipe_pantry/presentation/screens/home_screen.dart';
 
 
 import '../presentation/screens/recipe_detail_screen.dart';
+import '../presentation/screens/welcome_screen.dart';
+import '../presentation/screens/auth_screen.dart';
+import '../presentation/screens/pantry_screen.dart';
+import '../presentation/screens/add_item_screen.dart';
+import '../presentation/screens/scan_barcode_screen.dart';
+import '../presentation/screens/recipe_screen.dart';
+import '../presentation/screens/shopping_list_screen.dart';
+import '../presentation/screens/settings_screen.dart';
 
 
 final GoRouter appRouter = GoRouter(
-
+  initialLocation: '/welcome',
   routes: [
-  GoRoute(path: '/',
-  builder: (context,state) => const HomeScreen()),
-  GoRoute(path: '/recipe',
-  builder: (context, state) => const RecipeDetailScreen())
-
-]);
+    GoRoute(
+      path: '/welcome',
+      builder: (context, state) => const WelcomeScreen(),
+    ),
+    GoRoute(
+      path: '/auth',
+      builder: (context, state) => const AuthScreen(),
+    ),
+    ShellRoute(
+      builder: (context, state, child) => MainNavShell(
+        location: state.uri.path,
+        child: child,
+      ),
+      routes: [
+        GoRoute(
+          path: '/home',
+          builder: (context, state) => const HomeScreen(),
+        ),
+        GoRoute(
+          path: '/pantry',
+          builder: (context, state) => const PantryScreen(),
+        ),
+        GoRoute(
+          path: '/recipes',
+          builder: (context, state) => const RecipesScreen(),
+        ),
+        GoRoute(
+          path: '/shopping-list',
+          builder: (context, state) => const ShoppingListScreen(),
+        ),
+      ],
+    ),
+    GoRoute(
+      path: '/add-item',
+      builder: (context, state) => const AddItemScreen(),
+    ),
+    GoRoute(
+      path: '/scan',
+      builder: (context, state) => const ScanBarcodeScreen(),
+    ),
+    GoRoute(
+      path: '/recipe-detail',
+      builder: (context, state) => const RecipeDetailScreen(),
+    ),
+    GoRoute(
+      path: '/settings',
+      builder: (context, state) => const SettingsScreen(),
+    ),
+  ],
+);
 
 
 
