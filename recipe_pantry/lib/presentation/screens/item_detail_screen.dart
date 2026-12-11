@@ -37,6 +37,7 @@ class ItemDetailScreen extends ConsumerWidget {
     if (ok == true && context.mounted) {
       context.pop();
       ref.read(pantryProvider.notifier).remove(item.id);
+      await ref.read(favoritesRepositoryProvider).removeFavorite(item.id);
     }
   }
 
@@ -66,7 +67,7 @@ class ItemDetailScreen extends ConsumerWidget {
               color: item.isFavorite ? scheme.tertiary : null,
             ),
             onPressed: () =>
-                ref.read(pantryProvider.notifier).toggleFavorite(item.id),
+                ref.read(favoritesRepositoryProvider).toggleFavorite(item),
           ),
           IconButton(
             tooltip: 'Edit item',
@@ -133,7 +134,7 @@ class ItemDetailScreen extends ConsumerWidget {
             icon: item.isFavorite ? Icons.star : Icons.star_border,
             isOutlined: true,
             onPressed: () =>
-                ref.read(pantryProvider.notifier).toggleFavorite(item.id),
+                ref.read(favoritesRepositoryProvider).toggleFavorite(item),
           ),
           const SizedBox(height: 8),
           PrimaryButton(

@@ -98,7 +98,7 @@ class RecipeDetailScreen extends ConsumerWidget {
             label: 'Add ${recipe.missingIngredients.length} missing to shopping list',
             icon: Icons.add_shopping_cart,
             onPressed: () {
-              ref.read(shoppingListProvider.notifier)
+              ref.read(shoppingRepositoryProvider)
               .addMissingIngredients(recipe.missingIngredients);
               ScaffoldMessenger.of(context).showSnackBar(
                 const SnackBar(content: Text('Missing ingredients added to Shopping List')),

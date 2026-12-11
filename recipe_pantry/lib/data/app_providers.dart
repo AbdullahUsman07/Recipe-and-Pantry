@@ -1,11 +1,54 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:recipe_pantry/data/local/app_database.dart';
 import 'sample_data.dart';
+import 'repositories/drift_favorites_repository.dart';
+import 'repositories/drift_shopping_repository.dart';
+import 'repositories/favorites_repository.dart';
+import 'repositories/shopping_repository.dart';
+
+
+// ---- Drift Database and Repositories
+final databaseProvider = Provider<AppDatabase>((ref){
+  final db = AppDatabase();
+  ref.onDispose(db.close);
+  return db;
+});
+
+final favoritesRepositoryProvider = Provider<FavoritesRepository>(
+  (ref) => DriftFavoritesRepository(ref.watch(databaseProvider))
+);
+
+final favoriteIdsProvider = StreamProvider<Set<String>>(
+  (ref) => ref.watch(favoritesRepositoryProvider).watchFavoriteIds(),
+);
+
+final shoppingRepositoryProvider = Provider<ShoppingRepository>(
+  (ref) => DriftShoppingRepository(ref.watch(databaseProvider)),
+);
+
+final shoppingListProvider = StreamProvider<List<ShoppingItem>>(
+  (ref) => ref.watch(shoppingRepositoryProvider).watchAll(),
+);
 
 class PantryNotifier extends Notifier<List<PantryItem>>{
   int _nextId =7;
 
   @override
-  List<PantryItem> build() => List.of(samplePantryItems);
+  List<PantryItem> build() {
+    ref.listen<AsyncValue<Set<String>>>(favoriteIdsProvider, (_, next) {
+      final favIds = next.value;
+      if (favIds == null) return;
+      state = [
+        for (final item in state)
+          item.copyWith(isFavorite: favIds.contains(item.id)),
+      ];
+    });
+
+    final initialFavs = ref.read(favoriteIdsProvider).value ?? const <String>{};
+    return samplePantryItems
+        .map((item) => item.copyWith(isFavorite: initialFavs.contains(item.id)))
+        .toList();
+  }
 
   void add({
     required String name,
@@ -120,11 +163,6 @@ class ShoppingListNotifier extends Notifier<List<ShoppingItem>>{
     state = state.where((item) => !item.checked).toList();
   }
 }
-
-final shoppingListProvider =
-    NotifierProvider<ShoppingListNotifier, List<ShoppingItem>>(
-  ShoppingListNotifier.new,
-);
 
 class SettingsNotifier extends Notifier<AppSettings>{
   @override
