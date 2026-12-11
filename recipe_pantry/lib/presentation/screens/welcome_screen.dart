@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:recipe_pantry/data/app_providers.dart';
 import '../widgets/primary_button.dart';
 
-class WelcomeScreen extends StatelessWidget {
+class WelcomeScreen extends ConsumerWidget {
   const WelcomeScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final scheme = Theme.of(context).colorScheme;
 
     return Scaffold(
@@ -50,7 +52,17 @@ class WelcomeScreen extends StatelessWidget {
               PrimaryButton(
                 label: 'Continue as guest',
                 icon: Icons.arrow_forward,
-                onPressed: () => context.go('/home'),
+                onPressed: () async {
+                  try {
+                    await ref.read(authRepositoryProvider).ensureGuestSession();
+                    if (context.mounted) context.go('/home');
+                  } catch (e) {
+                    if (!context.mounted) return;
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text('$e')),
+                    );
+                  }
+                },
               ),
               const SizedBox(height: 12),
               PrimaryButton(

@@ -36,14 +36,14 @@ class ItemDetailScreen extends ConsumerWidget {
 
     if (ok == true && context.mounted) {
       context.pop();
-      ref.read(pantryProvider.notifier).remove(item.id);
+      await ref.read(pantryRepositoryProvider).remove(item.id);
       await ref.read(favoritesRepositoryProvider).removeFavorite(item.id);
     }
   }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final items = ref.watch(pantryProvider);
+    final items = ref.watch(pantryProvider).value ?? [];
     final index = items.indexWhere((i) => i.id == itemId);
 
     if (index == -1) {

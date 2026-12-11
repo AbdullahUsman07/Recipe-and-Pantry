@@ -150,7 +150,7 @@ class _ScanBarcodeScreenState extends ConsumerState<ScanBarcodeScreen> {
                     label: 'Add to Pantry',
                     icon: Icons.check,
                     onPressed: () {
-                      ref.read(pantryProvider.notifier).add(
+                        ref.read(pantryRepositoryProvider).add(
                             name: 'Nestlé Milkpak',
                             quantity: '1 L',
                             zone: 'Fridge',

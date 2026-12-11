@@ -23,6 +23,8 @@ class _AddItemScreenState extends ConsumerState<AddItemScreen> {
   String _unit = 'pcs';
   String _selectedZone = 'Fridge';
   bool _noExpiry = false;
+  bool _saving = false;
+  PantryItem? _existingItem;
 
   static const _zones = ['Fridge', 'Freezer', 'Pantry', 'Spices'];
   static const _units = ['pcs', 'g', 'kg', 'L', 'ml'];
@@ -31,10 +33,11 @@ class _AddItemScreenState extends ConsumerState<AddItemScreen> {
   void initState() {
     super.initState();
     if (widget.itemId != null) {
-      final items = ref.read(pantryProvider);
+      final items = ref.read(pantryProvider).value ?? [];
       final idx = items.indexWhere((i) => i.id == widget.itemId);
       if (idx != -1) {
         final existing = items[idx];
+        _existingItem = existing;
         _nameController.text = existing.name;
         _selectedZone = _zones.contains(existing.zone) ? existing.zone : 'Pantry';
         _noExpiry = existing.status == FreshnessStatus.noExpiry;
@@ -54,8 +57,9 @@ class _AddItemScreenState extends ConsumerState<AddItemScreen> {
     super.dispose();
   }
 
-  void _save(){
-    if (!_formKey.currentState!.validate()) return;
+  Future<void> _save() async {
+    if (_saving || !_formKey.currentState!.validate()) return;
+    setState(() => _saving = true);
 
     final name = _nameController.text.trim();
     final quantityStr = '$_quantity $_unit';
@@ -65,33 +69,42 @@ class _AddItemScreenState extends ConsumerState<AddItemScreen> {
         : 'Expires on $expiryText';
     final status =
         _noExpiry ? FreshnessStatus.noExpiry : FreshnessStatus.fresh;
-    
-    if (widget.itemId != null) {
-      final items = ref.read(pantryProvider);
-      final existing = items.firstWhere((i) => i.id == widget.itemId);
-      ref.read(pantryProvider.notifier).update(
-            existing.copyWith(
-              name: name,
-              quantity: quantityStr,
-              zone: _selectedZone,
-              expiryLabel: expiryLabel,
-              status: status,
-            ),
-          );
-    } else {
-      ref.read(pantryProvider.notifier).add(
+
+    try {
+      final repo = ref.read(pantryRepositoryProvider);
+      if (widget.itemId != null && _existingItem != null) {
+        await repo.update(
+          _existingItem!.copyWith(
             name: name,
             quantity: quantityStr,
             zone: _selectedZone,
             expiryLabel: expiryLabel,
             status: status,
-          );
-    }
+          ),
+        );
+      } else {
+        await repo.add(
+          name: name,
+          quantity: quantityStr,
+          zone: _selectedZone,
+          expiryLabel: expiryLabel,
+          status: status,
+        );
+      }
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Saved')),
-    );
-    context.pop();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Saved')),
+      );
+      context.pop();
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not save: $e')),
+      );
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
   }
 
   @override

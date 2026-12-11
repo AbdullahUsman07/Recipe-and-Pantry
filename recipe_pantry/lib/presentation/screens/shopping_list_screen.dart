@@ -174,8 +174,8 @@ class _ShoppingListScreenState extends ConsumerState<ShoppingListScreen> {
                     icon: Icons.kitchen,
                     onPressed: () async {
                       final count = inTrolley.length;
-                      ref
-                          .read(pantryProvider.notifier)
+                      await ref
+                          .read(pantryRepositoryProvider)
                           .addFromShopping(inTrolley);
                       await ref
                           .read(shoppingRepositoryProvider)

@@ -1,24 +1,26 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:recipe_pantry/data/app_providers.dart';
+import 'package:recipe_pantry/data/repositories/pantry_repository.dart';
+import '../../app/spacing.dart';
+import '../../data/app_providers.dart';
 import '../../data/sample_data.dart';
 import '../widgets/app_card.dart';
 import '../widgets/primary_button.dart';
-import '../widgets/shared_components.dart';
-import '../../app/spacing.dart';
 import '../widgets/screen_body.dart';
+import '../widgets/shared_components.dart';
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final pantryItems = ref.watch(pantryProvider);
+    final pantryAsync = ref.watch(pantryProvider);
     final recipes = ref.watch(recipesProvider);
-    final expiringItems = pantryItems.take(4).toList();
+    // final user = ref.watch(authStateProvider).value;
     final cookNowRecipes = recipes.take(2).toList();
     final scheme = Theme.of(context).colorScheme;
+    final syncState = ref.watch(pantrySyncStateProvider).value ?? PantrySyncState.synced;
 
     return Scaffold(
       appBar: AppBar(
@@ -27,7 +29,14 @@ class HomeScreen extends ConsumerWidget {
           Padding(
             padding: const EdgeInsets.only(right: 4),
             child: Chip(
-              label: Text('SYNCED', style: Theme.of(context).textTheme.labelSmall),
+              label: Text(
+                switch (syncState) {
+                  PantrySyncState.synced => 'SYNCED',
+                  PantrySyncState.pending => 'PENDING SYNC',
+                  PantrySyncState.offline => 'OFFLINE',
+                },
+                style: Theme.of(context).textTheme.labelSmall,
+              ),
               backgroundColor: scheme.primaryContainer,
               visualDensity: VisualDensity.compact,
             ),
@@ -44,44 +53,79 @@ class HomeScreen extends ConsumerWidget {
         child: ListView(
           padding: const EdgeInsets.all(Gap.m),
           children: [
-            SectionTitle(
-              title: 'EXPIRING SOON (${expiringItems.length})',
-              actionLabel: 'See all',
-              onAction: () => context.go('/pantry'),
-            ),
-            if (expiringItems.isEmpty)
-              Card(
+            pantryAsync.when(
+              loading: () => const Padding(
+                padding: EdgeInsets.all(Gap.l),
+                child: Center(child: CircularProgressIndicator()),
+              ),
+              error: (e, _) => Card(
                 child: Padding(
                   padding: const EdgeInsets.all(Gap.m),
-                  child: Text(
-                    'Nothing in your pantry yet. Tap "Add an item" below to get started.',
-                    style: Theme.of(context).textTheme.bodyMedium,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text('Could not load: $e'),
+                      const SizedBox(height: Gap.s),
+                      FilledButton(
+                        onPressed: () => ref.invalidate(pantryStreamProvider),
+                        child: const Text('Retry'),
+                      ),
+                    ],
                   ),
                 ),
-              )
-            else
-            ...expiringItems.map((item) {
-              final isExpired = item.status == FreshnessStatus.expired;
-              return AppCard(
-                title: item.isFavorite ? '★ ${item.name}' : item.name,
-                subtitle: '${item.quantity} • ${item.zone}',
-                icon: isExpired ? Icons.error_outline : Icons.schedule,
-                iconColor: isExpired ? scheme.error : scheme.tertiary,
-                trailing: Chip(
-                  label: Text(
-                    isExpired
-                        ? 'EXPIRED'
-                        : item.expiryLabel.replaceFirst('Expires in ', ''),
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: isExpired ? scheme.onErrorContainer : null,
+              ),
+              data: (pantryItems) {
+                final expiringItems = pantryItems.take(4).toList();
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    SectionTitle(
+                      title: 'EXPIRING SOON (${expiringItems.length})',
+                      actionLabel: 'See all',
+                      onAction: () => context.go('/pantry'),
                     ),
-                  ),
-                  backgroundColor: isExpired ? scheme.errorContainer : null,
-                ),
-                onTap: () => context.push('/item-detail/${item.id}'),
-              );
-            }),
+                    if (expiringItems.isEmpty)
+                      const Card(
+                        child: Padding(
+                          padding: EdgeInsets.all(Gap.m),
+                          child: Center(
+                            child: Text('Nothing here yet. Tap + to add one.'),
+                          ),
+                        ),
+                      )
+                    else
+                      ...expiringItems.map((item) {
+                        final isExpired = item.status == FreshnessStatus.expired;
+                        return AppCard(
+                          title: item.isFavorite ? '★ ${item.name}' : item.name,
+                          subtitle: '${item.quantity} • ${item.zone}',
+                          icon: isExpired ? Icons.error_outline : Icons.schedule,
+                          iconColor: isExpired ? scheme.error : scheme.tertiary,
+                          trailing: Chip(
+                            label: Text(
+                              isExpired
+                                  ? 'EXPIRED'
+                                  : item.expiryLabel
+                                      .replaceFirst('Expires in ', ''),
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .labelSmall
+                                  ?.copyWith(
+                                    color: isExpired
+                                        ? scheme.onErrorContainer
+                                        : null,
+                                  ),
+                            ),
+                            backgroundColor:
+                                isExpired ? scheme.errorContainer : null,
+                          ),
+                          onTap: () => context.push('/item-detail/${item.id}'),
+                        );
+                      }),
+                  ],
+                );
+              },
+            ),
             const SizedBox(height: Gap.m),
             SectionTitle(
               title: 'COOK NOW — USES WHAT EXPIRES FIRST',

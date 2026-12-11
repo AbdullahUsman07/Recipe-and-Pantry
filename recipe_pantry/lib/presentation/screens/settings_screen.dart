@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:recipe_pantry/data/repositories/pantry_repository.dart';
 import '../../data/app_providers.dart';
 import '../widgets/app_card.dart';
 import '../widgets/primary_button.dart';
@@ -13,6 +14,9 @@ class SettingsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final scheme = Theme.of(context).colorScheme;
     final settings = ref.watch(settingsProvider);
+    final user = ref.watch(authStateProvider).value;
+    final isSignedIn = user != null && !user.isAnonymous;
+    final syncState = ref.watch(pantrySyncStateProvider).value ?? PantrySyncState.synced;
 
     return Scaffold(
       appBar: AppBar(
@@ -40,12 +44,16 @@ class SettingsScreen extends ConsumerWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'Guest',
+                              isSignedIn ? (user.email ?? 'Signed in') : 'Guest',
                               style: Theme.of(context).textTheme.titleMedium?.copyWith(
                                     fontWeight: FontWeight.bold,
                                   ),
                             ),
-                            const Text('Not signed in • Local device storage only'),
+                            Text(
+                              isSignedIn
+                                  ? 'Cloud sync active (Firestore)'
+                                  : 'Guest session • Sign in to sync across devices',
+                            ),
                           ],
                         ),
                       ),
@@ -78,15 +86,32 @@ class SettingsScreen extends ConsumerWidget {
           const SizedBox(height: 12),
           const SectionTitle(title: 'SYNC'),
           AppCard(
-            title: 'Last synced 2 minutes ago',
-            subtitle: '0 changes waiting to upload',
-            icon: Icons.cloud_done_outlined,
+            title: switch (syncState) {
+              PantrySyncState.synced => 'Last synced ${settings.lastSynced}',
+              PantrySyncState.pending => 'Offline changes queued',
+              PantrySyncState.offline => 'Offline mode (cached data)',
+            },
+            subtitle: syncState == PantrySyncState.pending
+                ? 'Changes waiting to upload to Firestore'
+                : '0 changes waiting to upload',
+            icon: syncState == PantrySyncState.synced
+                ? Icons.cloud_done_outlined
+                : Icons.cloud_off_outlined,
             trailing: TextButton(
-              onPressed: () {
-                ref.read(settingsProvider.notifier).syncNow();
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('All local changes synced')),
-                );
+              onPressed: () async {
+                try {
+                  await ref.read(pantryRepositoryProvider).syncNow();
+                  ref.read(settingsProvider.notifier).syncNow();
+                  if (!context.mounted) return;
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('All changes synced to Firestore')),
+                  );
+                } catch (e) {
+                  if (!context.mounted) return;
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text('$e')),
+                  );
+                }
               },
               child: const Text('Sync now'),
             ),
@@ -110,7 +135,11 @@ class SettingsScreen extends ConsumerWidget {
             label: 'Sign out',
             icon: Icons.logout,
             isOutlined: true,
-            onPressed: () => context.go('/welcome'),
+            onPressed: () async {
+              await ref.read(authRepositoryProvider).signOutToGuest();
+              if(!context.mounted) return;
+              context.go('/welcome');
+            },
           ),
         ],
       ),

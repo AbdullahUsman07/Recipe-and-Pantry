@@ -52,8 +52,8 @@ class _PantryScreenState extends ConsumerState<PantryScreen> {
         child: Icon(Icons.delete_outline, color: scheme.onError),
       ),
       onDismissed: (_) {
-        final originalIndex = allItems.indexWhere((i) => i.id == item.id);
-        ref.read(pantryProvider.notifier).remove(item.id);
+        // final originalIndex = allItems.indexWhere((i) => i.id == item.id);
+        ref.read(pantryRepositoryProvider).remove(item.id);
         ScaffoldMessenger.of(context)
           ..clearSnackBars()
           ..showSnackBar(
@@ -61,9 +61,8 @@ class _PantryScreenState extends ConsumerState<PantryScreen> {
               content: Text('Removed ${item.name}'),
               action: SnackBarAction(
                 label: 'Undo',
-                onPressed: () => ref
-                    .read(pantryProvider.notifier)
-                    .restoreAt(originalIndex, item),
+                onPressed: () =>
+                    ref.read(pantryRepositoryProvider).restore(item),
               ),
             ),
           );
@@ -100,15 +99,18 @@ class _PantryScreenState extends ConsumerState<PantryScreen> {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final allItems = ref.watch(pantryProvider);
+    final allItems = ref.watch(pantryProvider).value ?? [];
     final filteredItems = _selectedZone == 'All'
         ? allItems
         : allItems.where((i) => i.zone == _selectedZone).toList();
 
     final zonesToRender = _selectedZone == 'All'
-        ? ['Fridge', 'Freezer', 'Pantry', 'Spices']
-            .where((z) => filteredItems.any((i) => i.zone == z))
-            .toList()
+        ? [
+            'Fridge',
+            'Freezer',
+            'Pantry',
+            'Spices',
+          ].where((z) => filteredItems.any((i) => i.zone == z)).toList()
         : [_selectedZone];
 
     return Scaffold(
@@ -116,7 +118,10 @@ class _PantryScreenState extends ConsumerState<PantryScreen> {
         title: const Text('Pantry'),
         actions: [
           Chip(
-            label: Text('SYNCED', style: Theme.of(context).textTheme.labelSmall),
+            label: Text(
+              'SYNCED',
+              style: Theme.of(context).textTheme.labelSmall,
+            ),
             backgroundColor: scheme.primaryContainer,
             visualDensity: VisualDensity.compact,
           ),
@@ -167,8 +172,8 @@ class _PantryScreenState extends ConsumerState<PantryScreen> {
                       'Sort: expiry (soonest first)',
                       overflow: TextOverflow.ellipsis,
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                            color: scheme.onSurfaceVariant,
-                          ),
+                        color: scheme.onSurfaceVariant,
+                      ),
                     ),
                   ),
                 ],
@@ -191,18 +196,14 @@ class _PantryScreenState extends ConsumerState<PantryScreen> {
                             const SizedBox(height: Gap.m),
                             Text(
                               'Nothing in $_selectedZone yet',
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .titleMedium
+                              style: Theme.of(context).textTheme.titleMedium
                                   ?.copyWith(fontWeight: FontWeight.bold),
                             ),
                             const SizedBox(height: Gap.s),
                             Text(
                               'Scan a barcode off a packet, or type the first item in by hand.',
                               textAlign: TextAlign.center,
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .bodyMedium
+                              style: Theme.of(context).textTheme.bodyMedium
                                   ?.copyWith(color: scheme.onSurfaceVariant),
                             ),
                             const SizedBox(height: Gap.l),
@@ -243,8 +244,8 @@ class _PantryScreenState extends ConsumerState<PantryScreen> {
                               final cols = constraints.maxWidth > 900
                                   ? 3
                                   : constraints.maxWidth > 600
-                                      ? 2
-                                      : 1;
+                                  ? 2
+                                  : 1;
                               if (cols == 1) {
                                 return Column(
                                   children: zoneItems
@@ -263,19 +264,19 @@ class _PantryScreenState extends ConsumerState<PantryScreen> {
                                 physics: const NeverScrollableScrollPhysics(),
                                 gridDelegate:
                                     SliverGridDelegateWithFixedCrossAxisCount(
-                                  crossAxisCount: cols,
-                                  crossAxisSpacing: Gap.s,
-                                  mainAxisSpacing: Gap.s,
-                                  mainAxisExtent: 84,
-                                ),
+                                      crossAxisCount: cols,
+                                      crossAxisSpacing: Gap.s,
+                                      mainAxisSpacing: Gap.s,
+                                      mainAxisExtent: 84,
+                                    ),
                                 itemCount: zoneItems.length,
                                 itemBuilder: (context, i) =>
                                     _buildDismissibleTile(
-                                  zoneItems[i],
-                                  allItems,
-                                  scheme,
-                                  isGrid: true,
-                                ),
+                                      zoneItems[i],
+                                      allItems,
+                                      scheme,
+                                      isGrid: true,
+                                    ),
                               );
                             },
                           ),
@@ -284,9 +285,8 @@ class _PantryScreenState extends ConsumerState<PantryScreen> {
                         Text(
                           'Swipe a row to the left → Delete / Consume',
                           textAlign: TextAlign.center,
-                          style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                                color: scheme.onSurfaceVariant,
-                              ),
+                          style: Theme.of(context).textTheme.bodySmall
+                              ?.copyWith(color: scheme.onSurfaceVariant),
                         ),
                         const SizedBox(height: Gap.m),
                         Wrap(
