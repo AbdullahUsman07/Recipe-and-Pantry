@@ -46,3 +46,28 @@
 - [x] Empty-list states and loading indicators present
 - [x] Responsive multi-column grid via `LayoutBuilder` on wide screens (`> 600 px` and `> 900 px`)
 
+## Data
+
+### Architecture & Chosen Paths (Mixed)
+This project uses a **Mixed** persistence architecture built on **Riverpod** and the **Repository Pattern**. UI screens communicate exclusively with abstract repository contracts (`AuthRepository`, `PantryRepository`, `FavoritesRepository`, `ShoppingRepository`, `RecipesRepository`) and never call Drift, Cloud Firestore, or `http` directly.
+
+- **Path A — Drift (Local SQLite):** Offline persistence for the Shopping List (`ShoppingItemRows`) and starred pantry staples (`FavoriteRows`).
+- **Path B — Firebase Auth & Cloud Firestore:** Email/Password authentication, Anonymous guest sessions with account linking, and cloud-synced pantry inventory (`users/{uid}/pantry`) with offline disk caching (`persistenceEnabled: true`).
+- **Path C — REST API (TheMealDB):** Live recipe search, category filtering, and ingredient matching against non-expired Firestore pantry items (`https://www.themealdb.com/api/json/v1/1/`).
+
+### Data Map
+
+| Screen | Data it shows or changes | Source (Drift / Firestore / API / none) | Read, Add, Update, Delete |
+| :--- | :--- | :--- | :--- |
+| 01 Welcome | Initializes or resumes anonymous guest session | Firestore (Firebase Auth) | Create session |
+| 02 Auth | Email/password sign-in, registration, and guest account linking | Firestore (Firebase Auth) | Read, Add, Update |
+| 03 Home | Expiring pantry items, live sync status badge, and top matched recipes | Firestore + Drift + API (TheMealDB) | Read |
+| 04 Pantry | Pantry inventory grouped/filtered by storage zone, swipe-to-delete with Undo | Firestore + Drift | Read, Add (Undo), Delete |
+| 05 Item Detail | Single pantry item details, staple star toggle, and delete confirmation | Firestore + Drift | Read, Update, Delete |
+| 06 Add / Edit Item | Create new pantry item or update existing item name, quantity, zone, and expiry | Firestore | Read, Add, Update |
+| 07 Scan Barcode | Scanned product entry saved directly to pantry | Firestore | Add |
+| 08 Recipes | Live recipe search, category filter, and pantry ingredient match percentage | API (TheMealDB) + Firestore | Read |
+| 09 Recipe Detail | Recipe ingredients/instructions matched to pantry, plus adding missing items to list | API (TheMealDB) + Firestore + Drift | Read, Add (to Drift list) |
+| 10 Shopping List | Grocery checklist (`TO BUY` / `IN THE TROLLEY`) and batch move to pantry | Drift + Firestore | Read, Add, Update, Delete |
+| 11 Settings & Credits | Account status, sign out, manual Firestore sync, alert preferences, and credits | Firestore (Firebase Auth) + none | Read, Update |
+
