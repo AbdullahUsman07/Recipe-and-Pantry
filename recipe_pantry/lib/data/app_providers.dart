@@ -11,6 +11,8 @@ import 'repositories/firestore_pantry_repository.dart';
 import 'repositories/pantry_repository.dart';
 import 'repositories/shopping_repository.dart';
 import 'sample_data.dart';
+import 'repositories/recipes_repository.dart';
+import 'repositories/themealdb_recipes_repository.dart';
 
 // ---- Path A: Drift Database & Repositories (Favourites + Shopping List) ----
 final databaseProvider = Provider<AppDatabase>((ref) {
@@ -103,4 +105,53 @@ final settingsProvider = NotifierProvider<SettingsNotifier, AppSettings>(
   SettingsNotifier.new,
 );
 
-final recipesProvider = Provider<List<RecipeItem>>((ref) => sampleRecipes);
+// ----  TheMealDB REST API (Recipes Matched to Pantry) ----
+final recipesRepositoryProvider = Provider<RecipesRepository>(
+  (ref) => TheMealDbRecipesRepository(),
+);
+
+class RecipeQuery{
+  final String search;
+  final String category;
+
+  const RecipeQuery({required this.search, required this.category});
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is RecipeQuery &&
+          search == other.search &&
+          category == other.category;
+
+  @override
+  int get hashCode => Object.hash(search, category);
+}
+
+final cookNowRecipesProvider = FutureProvider<List<RecipeItem>>((ref) async {
+  final pantryItems = ref.watch(pantryProvider).value ?? const <PantryItem>[];
+  return ref.watch(recipesRepositoryProvider).getRecipesForPantry(pantryItems);
+});
+
+final filteredRecipesProvider =
+    FutureProvider.family<List<RecipeItem>, RecipeQuery>((ref, query) async {
+  final pantryItems = ref.watch(pantryProvider).value ?? const <PantryItem>[];
+  final repo = ref.watch(recipesRepositoryProvider);
+
+  if (query.search.trim().isNotEmpty) {
+    final results = await repo.searchRecipes(query.search, pantryItems);
+    if (query.category == 'Pantry') return results;
+    return results
+        .where((r) => r.category.toLowerCase() == query.category.toLowerCase())
+        .toList();
+  }
+
+  return repo.getRecipesByCategory(query.category, pantryItems);
+});
+
+final recipeDetailProvider =
+    FutureProvider.family<RecipeItem?, String>((ref, recipeId) async {
+  final pantryItems = ref.watch(pantryProvider).value ?? const <PantryItem>[];
+  return ref
+      .watch(recipesRepositoryProvider)
+      .getRecipeById(recipeId, pantryItems);
+});

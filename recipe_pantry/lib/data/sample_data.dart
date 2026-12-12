@@ -54,6 +54,7 @@ class RecipeItem{
   final List<String> inPantryIngredients;
   final List<(String name, String qty)> missingIngredients;
   final String instructions;
+  final String? imageUrl;
 
   const RecipeItem({
     required this.id,
@@ -67,6 +68,7 @@ class RecipeItem{
     required this.inPantryIngredients,
     required this.missingIngredients,
     required this.instructions,
+    this.imageUrl,
   });
 }
 

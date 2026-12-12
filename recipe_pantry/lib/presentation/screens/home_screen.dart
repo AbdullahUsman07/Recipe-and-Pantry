@@ -16,9 +16,9 @@ class HomeScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final pantryAsync = ref.watch(pantryProvider);
-    final recipes = ref.watch(recipesProvider);
+    final recipesAsync = ref.watch(cookNowRecipesProvider);
     // final user = ref.watch(authStateProvider).value;
-    final cookNowRecipes = recipes.take(2).toList();
+    //final cookNowRecipes = recipes.take(2).toList();
     final scheme = Theme.of(context).colorScheme;
     final syncState = ref.watch(pantrySyncStateProvider).value ?? PantrySyncState.synced;
 
@@ -132,40 +132,121 @@ class HomeScreen extends ConsumerWidget {
               actionLabel: 'All recipes',
               onAction: () => context.go('/recipes'),
             ),
-            ...cookNowRecipes.map(
-              (recipe) => Card(
-                margin: const EdgeInsets.only(bottom: Gap.m),
-                clipBehavior: Clip.antiAlias,
-                child: InkWell(
-                  onTap: () => context.push('/recipe-detail/${recipe.id}'),
-                  child: Padding(
-                    padding: const EdgeInsets.all(Gap.m),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        ImagePlaceholder(
-                          icon: Icons.dinner_dining,
-                          aspectRatio: Gap.m / Gap.s,
-                          badgeText: '${recipe.matchPercent}% match',
-                        ),
-                        const SizedBox(height: Gap.s),
-                        Text(
-                          recipe.title,
-                          style: Theme.of(context).textTheme.titleMedium
-                              ?.copyWith(fontWeight: FontWeight.bold),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          '${recipe.matchPercent}% match • missing ${recipe.missingIngredients.length}',
-                          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                            color: scheme.onSurfaceVariant,
-                          ),
-                        ),
-                      ],
-                    ),
+            recipesAsync.when(
+              loading: () => const Padding(
+                padding: EdgeInsets.all(Gap.l),
+                child: Center(child: CircularProgressIndicator()),
+              ),
+              error: (e, _) => Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(Gap.m),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text('Could not load recipes: $e'),
+                      const SizedBox(height: Gap.s),
+                      FilledButton(
+                        onPressed: () => ref.invalidate(cookNowRecipesProvider),
+                        child: const Text('Retry'),
+                      ),
+                    ],
                   ),
                 ),
               ),
+              data: (recipes) {
+                final cookNowRecipes = recipes.take(2).toList();
+                if (cookNowRecipes.isEmpty) {
+                  return const Card(
+                    child: Padding(
+                      padding: EdgeInsets.all(Gap.m),
+                      child: Center(
+                        child: Text('Add pantry items to get recipe matches.'),
+                      ),
+                    ),
+                  );
+                }
+                return Column(
+                  children: cookNowRecipes
+                      .map(
+                        (recipe) => Card(
+                          margin: const EdgeInsets.only(bottom: Gap.m),
+                          clipBehavior: Clip.antiAlias,
+                          child: InkWell(
+                            onTap: () =>
+                                context.push('/recipe-detail/${recipe.id}'),
+                            child: Padding(
+                              padding: const EdgeInsets.all(Gap.m),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  if (recipe.imageUrl != null)
+                                    Stack(
+                                      children: [
+                                        ClipRRect(
+                                          borderRadius:
+                                              BorderRadius.circular(12),
+                                          child: AspectRatio(
+                                            aspectRatio: 16 / 7,
+                                            child: Image.network(
+                                              recipe.imageUrl!,
+                                              fit: BoxFit.cover,
+                                              errorBuilder: (_, __, ___) =>
+                                                  ImagePlaceholder(
+                                                icon: Icons.dinner_dining,
+                                                aspectRatio: 16 / 7,
+                                                badgeText:
+                                                    '${recipe.matchPercent}% match',
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                        Positioned(
+                                          top: Gap.s,
+                                          right: Gap.s,
+                                          child: Chip(
+                                            label: Text(
+                                              '${recipe.matchPercent}% match',
+                                              style: Theme.of(context)
+                                                  .textTheme
+                                                  .labelSmall,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    )
+                                  else
+                                    ImagePlaceholder(
+                                      icon: Icons.dinner_dining,
+                                      aspectRatio: 16 / 7,
+                                      badgeText: '${recipe.matchPercent}% match',
+                                    ),
+                                  const SizedBox(height: Gap.s),
+                                  Text(
+                                    recipe.title,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .titleMedium
+                                        ?.copyWith(fontWeight: FontWeight.bold),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    '${recipe.matchPercent}% match • missing ${recipe.missingIngredients.length}',
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .bodyMedium
+                                        ?.copyWith(
+                                          color: scheme.onSurfaceVariant,
+                                        ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      )
+                      .toList(),
+                );
+              },
             ),
             const SizedBox(height: Gap.s),
             PrimaryButton(
