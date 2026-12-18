@@ -59,12 +59,14 @@ class SettingsScreen extends ConsumerWidget {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 12),
-                  PrimaryButton(
-                    label: 'Create account / Link this session',
-                    icon: Icons.link,
-                    onPressed: () => context.push('/auth'),
-                  ),
+                  if (!isSignedIn) ...[
+                    const SizedBox(height: 12),
+                    PrimaryButton(
+                      label: 'Sign in / Create account',
+                      icon: Icons.link,
+                      onPressed: () => context.push('/auth'),
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -136,8 +138,8 @@ class SettingsScreen extends ConsumerWidget {
             icon: Icons.logout,
             isOutlined: true,
             onPressed: () async {
-              await ref.read(authRepositoryProvider).signOutToGuest();
-              if(!context.mounted) return;
+              await ref.read(authRepositoryProvider).signOut();
+              if (!context.mounted) return;
               context.go('/welcome');
             },
           ),

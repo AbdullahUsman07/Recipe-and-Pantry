@@ -24,5 +24,5 @@ abstract class AuthRepository {
   Future<void> ensureGuestSession();
   Future<void> signInWithEmail(String email, String password);
   Future<void> registerWithEmail(String email, String password);
-  Future<void> signOutToGuest();
+  Future<void> signOut();
 }

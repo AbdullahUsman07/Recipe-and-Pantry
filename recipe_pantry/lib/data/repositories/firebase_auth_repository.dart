@@ -65,9 +65,8 @@ class FirebaseAuthRepository implements AuthRepository {
   }
 
   @override
-  Future<void> signOutToGuest() async {
+  Future<void> signOut() async {
     await _auth.signOut();
-    await _auth.signInAnonymously();
   }
 
   String _friendlyError(String code) {

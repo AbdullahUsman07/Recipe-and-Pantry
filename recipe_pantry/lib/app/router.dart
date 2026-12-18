@@ -1,9 +1,10 @@
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:recipe_pantry/presentation/screens/home_screen.dart';
 
-
+import '../data/app_providers.dart';
 import '../presentation/screens/recipe_detail_screen.dart';
 import '../presentation/screens/welcome_screen.dart';
 import '../presentation/screens/auth_screen.dart';
@@ -15,10 +16,20 @@ import '../presentation/screens/shopping_list_screen.dart';
 import '../presentation/screens/settings_screen.dart';
 import '../presentation/screens/item_detail_screen.dart';
 
+final routerProvider = Provider<GoRouter>((ref) {
+  final authRepo = ref.read(authRepositoryProvider);
 
-final GoRouter appRouter = GoRouter(
-  initialLocation: '/welcome',
-  routes: [
+  bool hasSession() => authRepo.currentUser != null;
+
+  return GoRouter(
+    initialLocation: hasSession() ? '/home' : '/welcome',
+    redirect: (context, state) {
+      if (state.matchedLocation == '/welcome' && hasSession()) {
+        return '/home';
+      }
+      return null;
+    },
+    routes: [
     GoRoute(
       path: '/welcome',
       builder: (context, state) => const WelcomeScreen(),
@@ -81,8 +92,9 @@ final GoRouter appRouter = GoRouter(
       path: '/settings',
       builder: (context, state) => const SettingsScreen(),
     ),
-  ],
-);
+    ],
+  );
+});
 
 
 

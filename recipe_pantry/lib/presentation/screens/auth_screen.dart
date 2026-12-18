@@ -29,26 +29,15 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
     super.dispose();
   }
 
-  Future<void> _submit() async {
-    if (_loading || !_formKey.currentState!.validate()) return;
+  Future<void> _runAuthAction(Future<void> Function() action) async {
+    if (_loading) return;
     setState(() {
       _loading = true;
       _errorMessage = null;
     });
 
     try {
-      final auth = ref.read(authRepositoryProvider);
-      if (_isRegister) {
-        await auth.registerWithEmail(
-          _emailController.text,
-          _passwordController.text,
-        );
-      } else {
-        await auth.signInWithEmail(
-          _emailController.text,
-          _passwordController.text,
-        );
-      }
+      await action();
       if (!mounted) return;
       context.go('/home');
     } on AuthException catch (e) {
@@ -57,6 +46,27 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
       if (mounted) setState(() => _loading = false);
     }
   }
+
+  Future<void> _submit() async {
+    if (_loading || !_formKey.currentState!.validate()) return;
+    await _runAuthAction(() {
+      final auth = ref.read(authRepositoryProvider);
+      if (_isRegister) {
+        return auth.registerWithEmail(
+          _emailController.text,
+          _passwordController.text,
+        );
+      }
+      return auth.signInWithEmail(
+        _emailController.text,
+        _passwordController.text,
+      );
+    });
+  }
+
+  Future<void> _skipAsGuest() => _runAuthAction(
+        () => ref.read(authRepositoryProvider).ensureGuestSession(),
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -145,7 +155,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
               ),
               const SizedBox(height: Gap.m),
               TextButton(
-                onPressed: () => context.go('/home'),
+                onPressed: _loading ? null : _skipAsGuest,
                 child: const Text('Skip for now'),
               ),
             ],

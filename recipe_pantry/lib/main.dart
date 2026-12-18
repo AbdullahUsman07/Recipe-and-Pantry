@@ -11,30 +11,29 @@ Future<void> main() async {
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,
   );
-  if (FirebaseAuth.instance.currentUser == null) {
-    try {
-      await FirebaseAuth.instance.signInAnonymously();
-    } on FirebaseAuthException catch (e) {
-      // Offline on first launch; local cache & Drift remain available
-      debugPrint('Anonymous sign-in failed (${e.code}): ${e.message}');
-    }
-  }
+  // Wait for persisted Firebase Auth state (important on web) before building router.
+  try {
+    await FirebaseAuth.instance.authStateChanges().first.timeout(
+          const Duration(seconds: 3),
+          onTimeout: () => FirebaseAuth.instance.currentUser,
+        );
+  } catch (_) {}
   runApp(const ProviderScope(child: RecipePantryApp()));
 }
 
-class RecipePantryApp extends StatelessWidget {
+class RecipePantryApp extends ConsumerWidget {
   const RecipePantryApp({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final router = ref.watch(routerProvider);
     return MaterialApp.router(
       title: 'Recipe & Pantry',
       debugShowCheckedModeBanner: false,
       theme: appLightTheme,
       darkTheme: appDarkTheme,
       themeMode: ThemeMode.system,
-      routerConfig: appRouter,
-      
+      routerConfig: router,
     );
   }
 }
