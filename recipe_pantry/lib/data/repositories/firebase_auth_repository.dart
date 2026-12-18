@@ -11,6 +11,7 @@ class FirebaseAuthRepository implements AuthRepository {
     return AppUser(
       uid: user.uid,
       email: user.email,
+      displayName: user.displayName,
       isAnonymous: user.isAnonymous,
     );
   }
@@ -34,8 +35,13 @@ class FirebaseAuthRepository implements AuthRepository {
   }
 
   @override
-  Future<void> registerWithEmail(String email, String password) async {
+  Future<void> registerWithEmail(
+    String email,
+    String password,
+    String username,
+  ) async {
     try {
+      final trimmedName = username.trim();
       final user = _auth.currentUser;
       if (user != null && user.isAnonymous) {
         final cred = EmailAuthProvider.credential(
@@ -43,12 +49,19 @@ class FirebaseAuthRepository implements AuthRepository {
           password: password,
         );
         await user.linkWithCredential(cred);
+        if (trimmedName.isNotEmpty) {
+          await user.updateDisplayName(trimmedName);
+        }
         await user.reload();
       } else {
-        await _auth.createUserWithEmailAndPassword(
+        final result = await _auth.createUserWithEmailAndPassword(
           email: email.trim(),
           password: password,
         );
+        if (trimmedName.isNotEmpty && result.user != null) {
+          await result.user!.updateDisplayName(trimmedName);
+          await result.user!.reload();
+        }
       }
     } on FirebaseAuthException catch (e) {
       throw AuthException(_friendlyError(e.code));

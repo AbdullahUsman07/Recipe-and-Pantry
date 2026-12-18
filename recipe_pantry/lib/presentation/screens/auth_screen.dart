@@ -17,6 +17,7 @@ class AuthScreen extends ConsumerStatefulWidget {
 
 class _AuthScreenState extends ConsumerState<AuthScreen> {
   final _formKey = GlobalKey<FormState>();
+  final _usernameController = TextEditingController();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   bool _isRegister = false;
@@ -25,6 +26,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
 
   @override
   void dispose() {
+    _usernameController.dispose();
     _emailController.dispose();
     _passwordController.dispose();
     super.dispose();
@@ -60,6 +62,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
         await auth.registerWithEmail(
           _emailController.text,
           _passwordController.text,
+          _usernameController.text,
         );
         return;
       }
@@ -119,6 +122,21 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                 }),
               ),
               const SizedBox(height: Gap.l),
+              if (_isRegister) ...[
+                TextFormField(
+                  controller: _usernameController,
+                  textCapitalization: TextCapitalization.words,
+                  decoration: const InputDecoration(
+                    labelText: 'USERNAME',
+                    hintText: 'Your name',
+                    prefixIcon: Icon(Icons.person_outline),
+                  ),
+                  validator: (v) => (v == null || v.trim().isEmpty)
+                      ? 'Please enter a username'
+                      : null,
+                ),
+                const SizedBox(height: Gap.m),
+              ],
               TextFormField(
                 controller: _emailController,
                 keyboardType: TextInputType.emailAddress,

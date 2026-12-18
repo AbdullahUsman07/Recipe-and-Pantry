@@ -17,6 +17,12 @@ class SettingsScreen extends ConsumerWidget {
     final user =
         ref.watch(authStateProvider).value ?? ref.read(authRepositoryProvider).currentUser;
     final isSignedIn = user != null && !user.isAnonymous;
+    final displayName = user?.displayName?.trim();
+    final accountTitle = isSignedIn
+        ? ((displayName != null && displayName.isNotEmpty)
+            ? displayName
+            : (user.email ?? 'Signed in'))
+        : 'Guest';
     final syncState = ref.watch(pantrySyncStateProvider).value ?? PantrySyncState.synced;
 
     return Scaffold(
@@ -45,14 +51,16 @@ class SettingsScreen extends ConsumerWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              isSignedIn ? (user.email ?? 'Signed in') : 'Guest',
+                              accountTitle,
                               style: Theme.of(context).textTheme.titleMedium?.copyWith(
                                     fontWeight: FontWeight.bold,
                                   ),
                             ),
                             Text(
                               isSignedIn
-                                  ? 'Cloud sync active (Firestore)'
+                                  ? (user.email != null
+                                      ? '${user.email} • Cloud sync active'
+                                      : 'Cloud sync active (Firestore)')
                                   : 'Guest session • Sign in to sync across devices',
                             ),
                           ],

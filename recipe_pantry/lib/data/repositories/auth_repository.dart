@@ -1,11 +1,13 @@
 class AppUser {
   final String uid;
   final String? email;
+  final String? displayName;
   final bool isAnonymous;
 
   const AppUser({
     required this.uid,
     this.email,
+    this.displayName,
     required this.isAnonymous,
   });
 
@@ -15,10 +17,11 @@ class AppUser {
       other is AppUser &&
           uid == other.uid &&
           email == other.email &&
+          displayName == other.displayName &&
           isAnonymous == other.isAnonymous;
 
   @override
-  int get hashCode => Object.hash(uid, email, isAnonymous);
+  int get hashCode => Object.hash(uid, email, displayName, isAnonymous);
 }
 
 class AuthException implements Exception {
@@ -34,6 +37,6 @@ abstract class AuthRepository {
   AppUser? get currentUser;
   Future<void> ensureGuestSession();
   Future<void> signInWithEmail(String email, String password);
-  Future<void> registerWithEmail(String email, String password);
+  Future<void> registerWithEmail(String email, String password, String username);
   Future<void> signOut();
 }
