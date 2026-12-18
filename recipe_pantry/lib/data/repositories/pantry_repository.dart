@@ -19,4 +19,6 @@ abstract class PantryRepository {
   Future<void> remove(String id);
   Future<void> restore(PantryItem item);
   Future<void> addFromShopping(List<ShoppingItem> boughtItems);
+  Future<List<PantryItem>> getAllOnce();
+  Future<void> mergeItems(List<PantryItem> items);
 }

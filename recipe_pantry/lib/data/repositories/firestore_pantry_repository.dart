@@ -25,21 +25,44 @@ class FirestorePantryRepository implements PantryRepository {
     );
   }
 
+  PantryItem _docToItem(QueryDocumentSnapshot<Map<String, dynamic>> doc) {
+    final m = doc.data();
+    return PantryItem(
+      id: doc.id,
+      name: m['name'] as String? ?? '',
+      quantity: m['quantity'] as String? ?? '1 pcs',
+      zone: m['zone'] as String? ?? 'Pantry',
+      expiryLabel: m['expiryLabel'] as String? ?? 'No expiry date',
+      status: _parseStatus(m['status'] as String?),
+    );
+  }
+
+  Map<String, dynamic> _itemToMap(PantryItem item) => {
+        'name': item.name,
+        'quantity': item.quantity,
+        'zone': item.zone,
+        'expiryLabel': item.expiryLabel,
+        'status': item.status.name,
+        'createdAt': FieldValue.serverTimestamp(),
+      };
+
   @override
   Stream<List<PantryItem>> watchAll() => _col
       .orderBy('createdAt', descending: true)
       .snapshots()
-      .map((snap) => snap.docs.map((doc) {
-            final m = doc.data();
-            return PantryItem(
-              id: doc.id,
-              name: m['name'] as String? ?? '',
-              quantity: m['quantity'] as String? ?? '1 pcs',
-              zone: m['zone'] as String? ?? 'Pantry',
-              expiryLabel: m['expiryLabel'] as String? ?? 'No expiry date',
-              status: _parseStatus(m['status'] as String?),
-            );
-          }).toList());
+      .map((snap) => snap.docs.map(_docToItem).toList());
+
+  @override
+  Future<List<PantryItem>> getAllOnce() async {
+    final query = _col.orderBy('createdAt', descending: true);
+    try {
+      final snap = await query.get();
+      return snap.docs.map(_docToItem).toList();
+    } on FirebaseException {
+      final snap = await query.get(const GetOptions(source: Source.cache));
+      return snap.docs.map(_docToItem).toList();
+    }
+  }
 
   @override
   Stream<PantrySyncState> watchSyncState() =>
@@ -109,14 +132,23 @@ class FirestorePantryRepository implements PantryRepository {
   Future<void> remove(String id) => _col.doc(id).delete();
 
   @override
-  Future<void> restore(PantryItem item) => _col.doc(item.id).set({
-        'name': item.name,
-        'quantity': item.quantity,
-        'zone': item.zone,
-        'expiryLabel': item.expiryLabel,
-        'status': item.status.name,
-        'createdAt': FieldValue.serverTimestamp(),
-      });
+  Future<void> restore(PantryItem item) => _col.doc(item.id).set(_itemToMap(item));
+
+  @override
+  Future<void> mergeItems(List<PantryItem> items) async {
+    if (items.isEmpty) return;
+    final collection = _col;
+    const maxBatchSize = 450;
+    for (var i = 0; i < items.length; i += maxBatchSize) {
+      final end = (i + maxBatchSize < items.length) ? i + maxBatchSize : items.length;
+      final batch = _firestore.batch();
+      for (final item in items.sublist(i, end)) {
+        // Preserve document IDs so local Drift favorites remain linked.
+        batch.set(collection.doc(item.id), _itemToMap(item));
+      }
+      await _commitWrite(batch.commit());
+    }
+  }
 
   @override
   Future<void> addFromShopping(List<ShoppingItem> boughtItems) async {

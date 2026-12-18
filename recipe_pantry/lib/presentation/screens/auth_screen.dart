@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../app/spacing.dart';
 import '../../data/app_providers.dart';
 import '../../data/repositories/auth_repository.dart';
+import '../../data/sample_data.dart';
 import '../widgets/primary_button.dart';
 import '../widgets/screen_body.dart';
 
@@ -42,6 +43,10 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
       context.go('/home');
     } on AuthException catch (e) {
       if (mounted) setState(() => _errorMessage = e.message);
+    } catch (_) {
+      if (mounted) {
+        setState(() => _errorMessage = 'Something went wrong. Please try again.');
+      }
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -49,18 +54,40 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
 
   Future<void> _submit() async {
     if (_loading || !_formKey.currentState!.validate()) return;
-    await _runAuthAction(() {
+    await _runAuthAction(() async {
       final auth = ref.read(authRepositoryProvider);
       if (_isRegister) {
-        return auth.registerWithEmail(
+        await auth.registerWithEmail(
           _emailController.text,
           _passwordController.text,
         );
+        return;
       }
-      return auth.signInWithEmail(
+
+      final currentUser = auth.currentUser;
+      final pantry = ref.read(pantryRepositoryProvider);
+      // Read guest items before sign-in while still authorized for the guest UID.
+      final guestItems = (currentUser != null && currentUser.isAnonymous)
+          ? await pantry.getAllOnce()
+          : const <PantryItem>[];
+
+      await auth.signInWithEmail(
         _emailController.text,
         _passwordController.text,
       );
+
+      if (guestItems.isNotEmpty) {
+        await pantry.mergeItems(guestItems);
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                'Merged ${guestItems.length} guest pantry item(s) into your account',
+              ),
+            ),
+          );
+        }
+      }
     });
   }
 
@@ -146,8 +173,8 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Text(
-                  'Guest session linking: Registering from a guest session links '
-                  'your pantry items to your new email account automatically.',
+                  'Guest session sync: Registering or signing in from a guest '
+                  'session preserves and merges your pantry items automatically.',
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
                         color: scheme.onSurfaceVariant,
                       ),
