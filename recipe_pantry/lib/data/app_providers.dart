@@ -54,8 +54,8 @@ final pantryRepositoryProvider = Provider<PantryRepository>(
 );
 
 final pantryStreamProvider = StreamProvider<List<PantryItem>>((ref) {
-  final authAsync = ref.watch(authStateProvider);
-  final uid = authAsync.value?.uid ?? FirebaseAuth.instance.currentUser?.uid;
+  final uid = ref.watch(authStateProvider.select((a) => a.value?.uid)) ??
+      FirebaseAuth.instance.currentUser?.uid;
   if (uid == null) {
     return Stream.value(const <PantryItem>[]);
   }
@@ -75,8 +75,8 @@ final pantryProvider = Provider<AsyncValue<List<PantryItem>>>((ref) {
 });
 
 final pantrySyncStateProvider = StreamProvider<PantrySyncState>((ref) {
-  final authAsync = ref.watch(authStateProvider);
-  final uid = authAsync.value?.uid ?? FirebaseAuth.instance.currentUser?.uid;
+  final uid = ref.watch(authStateProvider.select((a) => a.value?.uid)) ??
+      FirebaseAuth.instance.currentUser?.uid;
   if (uid == null) {
     return Stream.value(PantrySyncState.offline);
   }

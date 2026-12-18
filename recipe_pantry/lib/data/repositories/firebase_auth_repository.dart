@@ -16,7 +16,7 @@ class FirebaseAuthRepository implements AuthRepository {
   }
 
   @override
-  Stream<AppUser?> watchAuthState() => _auth.authStateChanges().map(_mapUser);
+  Stream<AppUser?> watchAuthState() => _auth.userChanges().map(_mapUser);
 
   @override
   AppUser? get currentUser => _mapUser(_auth.currentUser);
@@ -43,6 +43,7 @@ class FirebaseAuthRepository implements AuthRepository {
           password: password,
         );
         await user.linkWithCredential(cred);
+        await user.reload();
       } else {
         await _auth.createUserWithEmailAndPassword(
           email: email.trim(),

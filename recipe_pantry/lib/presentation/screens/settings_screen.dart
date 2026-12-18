@@ -14,7 +14,8 @@ class SettingsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final scheme = Theme.of(context).colorScheme;
     final settings = ref.watch(settingsProvider);
-    final user = ref.watch(authStateProvider).value;
+    final user =
+        ref.watch(authStateProvider).value ?? ref.read(authRepositoryProvider).currentUser;
     final isSignedIn = user != null && !user.isAnonymous;
     final syncState = ref.watch(pantrySyncStateProvider).value ?? PantrySyncState.synced;
 

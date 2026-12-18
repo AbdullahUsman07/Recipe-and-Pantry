@@ -8,6 +8,17 @@ class AppUser {
     this.email,
     required this.isAnonymous,
   });
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is AppUser &&
+          uid == other.uid &&
+          email == other.email &&
+          isAnonymous == other.isAnonymous;
+
+  @override
+  int get hashCode => Object.hash(uid, email, isAnonymous);
 }
 
 class AuthException implements Exception {
