@@ -159,22 +159,26 @@ class PantryRestock {
 class AppSettings {
   final bool expiryAlertsEnabled;
   final String alertTime;
+  final List<int> expiryLeadDays;
   final String lastSynced;
 
   const AppSettings({
     required this.expiryAlertsEnabled,
     required this.alertTime,
+    this.expiryLeadDays = const [3, 1],
     required this.lastSynced,
   });
 
   AppSettings copyWith({
     bool? expiryAlertsEnabled,
     String? alertTime,
+    List<int>? expiryLeadDays,
     String? lastSynced,
   }) {
     return AppSettings(
       expiryAlertsEnabled: expiryAlertsEnabled ?? this.expiryAlertsEnabled,
       alertTime: alertTime ?? this.alertTime,
+      expiryLeadDays: expiryLeadDays ?? this.expiryLeadDays,
       lastSynced: lastSynced ?? this.lastSynced,
     );
   }

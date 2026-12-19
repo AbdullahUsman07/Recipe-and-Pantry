@@ -13,6 +13,7 @@
 | 03 Home | Taps a Cook Now recipe card | Pushes `/recipe-detail/:id` for that specific recipe | ☑ |
 | 03 Home | Taps Scan a barcode / Add an item / Settings | Pushes `/scan`, `/add-item`, or `/settings` | ☑ |
 | 04 Pantry | Taps a storage zone chip (All, Fridge, Freezer, etc.) | Filters list by zone or displays empty-shelf state | ☑ |
+| 04 Pantry | Taps an expiry notification | Opens Pantry filtered to Expiring Soon items | ☑ |
 | 04 Pantry | Swipes a pantry row left (`Dismissible`) | Removes item from `pantryProvider` and shows `SnackBar` with Undo button | ☑ |
 | 04 Pantry | Taps a pantry item or `+` FAB | Pushes `/item-detail/:id` or `/add-item` | ☑ |
 | 05 Item Detail | Taps Star icon / Mark as Staple | Toggles `isFavorite` on that item in `pantryProvider` | ☑ |
@@ -28,8 +29,10 @@
 | 10 Shopping List | Submits a new item in Add an item... | Adds item to `TO BUY` in `shoppingListProvider` | ☑ |
 | 10 Shopping List | Taps a checkbox on a grocery item | Moves item between `TO BUY` and `IN THE TROLLEY` | ☑ |
 | 10 Shopping List | Taps Move X checked items to pantry | Transfers checked items into `pantryProvider` and navigates to `/pantry` | ☑ |
-| 11 Settings | Toggles the Expiry Alerts Switch | Updates notification reminder state in `settingsProvider` | ☑ |
+| 11 Settings | Toggles Expiry Alerts or changes reminder time / days | Persists preferences locally and reconciles scheduled OS notifications | ☑ |
 | 11 Settings | Taps Sync now or Sign out | Updates sync timestamp with `SnackBar` / navigates to `/welcome` | ☑ |
+
+Expiry reminders are scheduled on-device (Android/iOS) using local time. Defaults are three and one day before expiry at 09:00. Reminder days, time, and the enabled state can be changed in Settings; tapping a reminder opens Pantry filtered to Expiring Soon items.
 
 ## Layout
 
@@ -69,5 +72,5 @@ This project uses a **Mixed** persistence architecture built on **Riverpod** and
 | 08 Recipes | Live recipe search, category filter, and pantry ingredient match percentage | API (TheMealDB) + Firestore | Read |
 | 09 Recipe Detail | Recipe ingredients/instructions matched to pantry, plus adding missing items to list | API (TheMealDB) + Firestore + Drift | Read, Add (to Drift list) |
 | 10 Shopping List | Grocery checklist (`TO BUY` / `IN THE TROLLEY`) and batch move to pantry | Drift + Firestore | Read, Add, Update, Delete |
-| 11 Settings & Credits | Account status, sign out, manual Firestore sync, alert preferences, and credits | Firestore (Firebase Auth) + none | Read, Update |
+| 11 Settings & Credits | Account status, sign out, manual Firestore sync, alert preferences, and credits | Firestore (Firebase Auth) + SharedPreferences | Read, Update |
 

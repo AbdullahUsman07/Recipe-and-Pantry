@@ -10,7 +10,9 @@ import '../widgets/screen_body.dart';
 import '../widgets/shared_components.dart';
 
 class PantryScreen extends ConsumerStatefulWidget {
-  const PantryScreen({super.key});
+  final String? initialFilter;
+
+  const PantryScreen({super.key, this.initialFilter});
 
   @override
   ConsumerState<PantryScreen> createState() => _PantryScreenState();
@@ -18,16 +20,31 @@ class PantryScreen extends ConsumerStatefulWidget {
 
 class _PantryScreenState extends ConsumerState<PantryScreen> {
   String _selectedZone = 'All';
+  bool _filterExpiringSoon = false;
   static const _zones = ['All', 'Fridge', 'Freezer', 'Pantry', 'Spices'];
+
+  @override
+  void initState() {
+    super.initState();
+    _filterExpiringSoon = widget.initialFilter == 'expiring-soon';
+  }
+
+  @override
+  void didUpdateWidget(covariant PantryScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.initialFilter != widget.initialFilter) {
+      _filterExpiringSoon = widget.initialFilter == 'expiring-soon';
+    }
+  }
 
   Color _statusColor(FreshnessStatus status, ColorScheme scheme) {
     switch (status) {
       case FreshnessStatus.expired:
         return scheme.error;
       case FreshnessStatus.expiringSoon:
-        return scheme.tertiary;
+        return Colors.amber.shade700;
       case FreshnessStatus.fresh:
-        return scheme.primary;
+        return Colors.green.shade700;
       case FreshnessStatus.noExpiry:
         return scheme.outline;
     }
@@ -103,9 +120,12 @@ class _PantryScreenState extends ConsumerState<PantryScreen> {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final allItems = ref.watch(pantryProvider).value ?? [];
-    final filteredItems = _selectedZone == 'All'
-        ? allItems
-        : allItems.where((i) => i.zone == _selectedZone).toList();
+    final filteredItems = allItems.where((item) {
+      final matchesZone = _selectedZone == 'All' || item.zone == _selectedZone;
+      final matchesFreshness =
+          !_filterExpiringSoon || item.status == FreshnessStatus.expiringSoon;
+      return matchesZone && matchesFreshness;
+    }).toList();
 
     final zonesToRender = _selectedZone == 'All'
         ? [
@@ -146,16 +166,33 @@ class _PantryScreenState extends ConsumerState<PantryScreen> {
                 vertical: Gap.s,
               ),
               child: Row(
-                children: _zones.map((zone) {
-                  return Padding(
-                    padding: const EdgeInsets.only(right: Gap.s),
-                    child: ChoiceChip(
-                      label: Text(zone),
-                      selected: _selectedZone == zone,
-                      onSelected: (_) => setState(() => _selectedZone = zone),
+                children:
+                    _zones.map((zone) {
+                      return Padding(
+                        padding: const EdgeInsets.only(right: Gap.s),
+                        child: ChoiceChip(
+                          label: Text(zone),
+                          selected: _selectedZone == zone,
+                          onSelected: (_) =>
+                              setState(() => _selectedZone = zone),
+                        ),
+                      );
+                    }).toList()..add(
+                      Padding(
+                        padding: const EdgeInsets.only(right: Gap.s),
+                        child: FilterChip(
+                          label: const Text('Expiring Soon'),
+                          selected: _filterExpiringSoon,
+                          onSelected: (selected) {
+                            setState(() => _filterExpiringSoon = selected);
+                            if (!selected &&
+                                widget.initialFilter == 'expiring-soon') {
+                              context.go('/pantry');
+                            }
+                          },
+                        ),
+                      ),
                     ),
-                  );
-                }).toList(),
               ),
             ),
             Padding(
@@ -198,7 +235,9 @@ class _PantryScreenState extends ConsumerState<PantryScreen> {
                             ),
                             const SizedBox(height: Gap.m),
                             Text(
-                              'Nothing in $_selectedZone yet',
+                              _filterExpiringSoon
+                                  ? 'No Expiring Soon items'
+                                  : 'Nothing in $_selectedZone yet',
                               style: Theme.of(context).textTheme.titleMedium
                                   ?.copyWith(fontWeight: FontWeight.bold),
                             ),

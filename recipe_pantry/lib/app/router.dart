@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -18,10 +20,11 @@ import '../presentation/screens/my_recipes_screen.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
   final authRepo = ref.read(authRepositoryProvider);
+  final notificationService = ref.read(expiryNotificationServiceProvider);
 
   bool hasSession() => authRepo.currentUser != null;
 
-  return GoRouter(
+  final router = GoRouter(
     initialLocation: hasSession() ? '/home' : '/welcome',
     redirect: (context, state) {
       if (state.matchedLocation == '/welcome' && hasSession()) {
@@ -50,7 +53,9 @@ final routerProvider = Provider<GoRouter>((ref) {
         ),
         GoRoute(
           path: '/pantry',
-          builder: (context, state) => const PantryScreen(),
+          builder: (context, state) => PantryScreen(
+            initialFilter: state.uri.queryParameters['filter'],
+          ),
         ),
         GoRoute(
           path: '/recipes',
@@ -101,6 +106,23 @@ final routerProvider = Provider<GoRouter>((ref) {
     ),
     ],
   );
+
+  unawaited(
+    notificationService
+        .initialize(
+          onOpenExpiringSoon: () => router.go('/pantry?filter=expiring-soon'),
+        )
+        .catchError((Object error, StackTrace stackTrace) {
+          FlutterError.reportError(
+            FlutterErrorDetails(
+              exception: error,
+              stack: stackTrace,
+              library: 'expiry notification initialization',
+            ),
+          );
+        }),
+  );
+  return router;
 });
 
 class MainNavShell extends StatelessWidget {

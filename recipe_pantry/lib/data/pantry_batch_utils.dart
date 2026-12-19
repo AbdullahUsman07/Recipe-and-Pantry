@@ -87,12 +87,35 @@ String latestBatchExpiryLabel(PantryItem item) {
   return expiryLabelFor(latestExpiry);
 }
 
-FreshnessStatus freshnessStatusFor(DateTime? expiresAt) {
+FreshnessStatus freshnessStatusFor(DateTime? expiresAt, {DateTime? today}) {
   if (expiresAt == null) return FreshnessStatus.noExpiry;
-  final days = _dateOnly(expiresAt).difference(_dateOnly(DateTime.now())).inDays;
+  final days = _dateOnly(expiresAt).difference(_dateOnly(today ?? DateTime.now())).inDays;
   if (days < 0) return FreshnessStatus.expired;
   if (days <= 3) return FreshnessStatus.expiringSoon;
   return FreshnessStatus.fresh;
+}
+
+FreshnessStatus freshnessStatusForItem(PantryItem item, {DateTime? today}) {
+  final expiries = expiryDatesForItem(item);
+  return freshnessStatusFor(
+    expiries.isEmpty ? null : expiries.first,
+    today: today,
+  );
+}
+
+List<DateTime> expiryDatesForItem(PantryItem item) {
+  final expiries = batchesFor(item)
+      .map((batch) => batch.expiresAt)
+      .whereType<DateTime>()
+      .map(_dateOnly)
+      .toSet()
+      .toList();
+  if (expiries.isEmpty) {
+    final legacyExpiry = parseExpiryLabel(item.expiryLabel);
+    if (legacyExpiry != null) expiries.add(_dateOnly(legacyExpiry));
+  }
+  expiries.sort((a, b) => a.compareTo(b));
+  return expiries;
 }
 
 List<PantryBatch> batchesFor(PantryItem item) {

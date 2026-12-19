@@ -1,8 +1,14 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
 import 'local/app_database.dart';
+import 'expiry_notification_service.dart';
+import 'pantry_batch_utils.dart';
 import 'repositories/barcode_repository.dart';
 import 'repositories/drift_barcode_repository.dart';
 import 'repositories/auth_repository.dart';
@@ -85,7 +91,8 @@ final pantryRepositoryProvider = Provider<PantryRepository>(
 );
 
 final pantryStreamProvider = StreamProvider<List<PantryItem>>((ref) {
-  final uid = ref.watch(authStateProvider.select((a) => a.value?.uid)) ??
+  final uid =
+      ref.watch(authStateProvider.select((a) => a.value?.uid)) ??
       FirebaseAuth.instance.currentUser?.uid;
   if (uid == null) {
     return Stream.value(const <PantryItem>[]);
@@ -95,18 +102,29 @@ final pantryStreamProvider = StreamProvider<List<PantryItem>>((ref) {
 
 // Combines Firestore pantry items with Drift favorite IDs into one AsyncValue
 final pantryProvider = Provider<AsyncValue<List<PantryItem>>>((ref) {
+  final now = DateTime.now();
+  final midnight = DateTime(now.year, now.month, now.day + 1);
+  final freshnessTimer = Timer(midnight.difference(now), ref.invalidateSelf);
+  ref.onDispose(freshnessTimer.cancel);
+
   final pantryAsync = ref.watch(pantryStreamProvider);
   final favIds = ref.watch(favoriteIdsProvider).value ?? const <String>{};
 
   return pantryAsync.whenData(
     (items) => items
-        .map((item) => item.copyWith(isFavorite: favIds.contains(item.id)))
+        .map(
+          (item) => item.copyWith(
+            isFavorite: favIds.contains(item.id),
+            status: freshnessStatusForItem(item),
+          ),
+        )
         .toList(),
   );
 });
 
 final pantrySyncStateProvider = StreamProvider<PantrySyncState>((ref) {
-  final uid = ref.watch(authStateProvider.select((a) => a.value?.uid)) ??
+  final uid =
+      ref.watch(authStateProvider.select((a) => a.value?.uid)) ??
       FirebaseAuth.instance.currentUser?.uid;
   if (uid == null) {
     return Stream.value(PantrySyncState.offline);
@@ -114,34 +132,109 @@ final pantrySyncStateProvider = StreamProvider<PantrySyncState>((ref) {
   return ref.watch(pantryRepositoryProvider).watchSyncState();
 });
 
-// ---- Settings & Recipes (Recipes move to TheMealDB REST API in Step 3) ----
-class SettingsNotifier extends Notifier<AppSettings> {
-  @override
-  AppSettings build() => const AppSettings(
-        expiryAlertsEnabled: true,
-        alertTime: '09:00',
-        lastSynced: 'Live (Firestore)',
-      );
+// ---- Local Settings ----
+class SettingsNotifier extends AsyncNotifier<AppSettings> {
+  late SharedPreferences _preferences;
 
-  void toggleExpiryAlerts(bool enabled) {
-    state = state.copyWith(expiryAlertsEnabled: enabled);
+  @override
+  Future<AppSettings> build() async {
+    _preferences = await SharedPreferences.getInstance();
+    final savedLeadDays = _preferences.getStringList('expiryAlertLeadDays');
+    final leadDays =
+        savedLeadDays
+            ?.map(int.tryParse)
+            .whereType<int>()
+            .where((days) => days >= 0 && days <= 365)
+            .toSet()
+            .toList()
+          ?..sort((a, b) => b.compareTo(a));
+    final alertTime = _preferences.getString('expiryAlertTime') ?? '09:00';
+    final timeParts = alertTime.split(':');
+    final hour = timeParts.length == 2 ? int.tryParse(timeParts[0]) : null;
+    final minute = timeParts.length == 2 ? int.tryParse(timeParts[1]) : null;
+    final validTime =
+        timeParts.length == 2 &&
+        hour != null &&
+        minute != null &&
+        hour >= 0 &&
+        hour <= 23 &&
+        minute >= 0 &&
+        minute <= 59;
+
+    return AppSettings(
+      expiryAlertsEnabled: _preferences.getBool('expiryAlertsEnabled') ?? true,
+      alertTime: validTime ? alertTime : '09:00',
+      expiryLeadDays: savedLeadDays == null ? const [3, 1] : leadDays ?? [],
+      lastSynced: 'Live (Firestore)',
+    );
+  }
+
+  Future<void> toggleExpiryAlerts(bool enabled) async {
+    await _preferences.setBool('expiryAlertsEnabled', enabled);
+    state = AsyncData(
+      state.requireValue.copyWith(expiryAlertsEnabled: enabled),
+    );
+  }
+
+  Future<void> setAlertTime(String time) async {
+    await _preferences.setString('expiryAlertTime', time);
+    state = AsyncData(state.requireValue.copyWith(alertTime: time));
+  }
+
+  Future<void> setExpiryLeadDays(List<int> days) async {
+    final sortedDays = days.toSet().toList()..sort((a, b) => b.compareTo(a));
+    await _preferences.setStringList(
+      'expiryAlertLeadDays',
+      sortedDays.map((day) => day.toString()).toList(),
+    );
+    state = AsyncData(state.requireValue.copyWith(expiryLeadDays: sortedDays));
   }
 
   void syncNow() {
-    state = state.copyWith(lastSynced: 'Just now');
+    state = AsyncData(state.requireValue.copyWith(lastSynced: 'Just now'));
   }
 }
 
-final settingsProvider = NotifierProvider<SettingsNotifier, AppSettings>(
+final settingsProvider = AsyncNotifierProvider<SettingsNotifier, AppSettings>(
   SettingsNotifier.new,
 );
+
+final expiryNotificationServiceProvider = Provider<ExpiryNotificationService>((
+  ref,
+) {
+  return ExpiryNotificationService();
+});
+
+final expiryNotificationSyncProvider = Provider<void>((ref) {
+  final service = ref.watch(expiryNotificationServiceProvider);
+  final pantry = ref.watch(pantryStreamProvider);
+  final settings = ref.watch(settingsProvider);
+  final items = pantry.value;
+  final appSettings = settings.value;
+  if (items == null || appSettings == null) return;
+
+  unawaited(
+    service.reconcile(items, appSettings).catchError((
+      Object error,
+      StackTrace stackTrace,
+    ) {
+      FlutterError.reportError(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stackTrace,
+          library: 'expiry notification scheduling',
+        ),
+      );
+    }),
+  );
+});
 
 // ----  TheMealDB REST API (Recipes Matched to Pantry) ----
 final recipesRepositoryProvider = Provider<RecipesRepository>(
   (ref) => TheMealDbRecipesRepository(),
 );
 
-class RecipeQuery{
+class RecipeQuery {
   final String search;
   final String category;
 
