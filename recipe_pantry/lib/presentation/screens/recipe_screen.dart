@@ -127,7 +127,8 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
           ),
           Padding(
             padding: const EdgeInsets.only(right: Gap.m),
-            child: Chip(
+            child: ActionChip(
+              tooltip: 'Visit TheMealDB',
               label: Text(
                 recipesAsync.hasError ? 'OFFLINE' : 'THEMEALDB',
                 style: Theme.of(context).textTheme.labelSmall,
@@ -136,6 +137,10 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
                   ? scheme.errorContainer
                   : scheme.primaryContainer,
               visualDensity: VisualDensity.compact,
+              onPressed: () => openExternalWebsite(
+                context,
+                Uri.https('www.themealdb.com'),
+              ),
             ),
           ),
         ],

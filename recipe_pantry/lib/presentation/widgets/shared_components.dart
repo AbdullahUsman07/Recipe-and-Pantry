@@ -1,5 +1,22 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../app/spacing.dart';
+
+Future<void> openExternalWebsite(BuildContext context, Uri uri) async {
+  try {
+    final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
+    if (!opened && context.mounted) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Could not open ${uri.host}.')));
+    }
+  } catch (error) {
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Could not open ${uri.host}: $error')),
+    );
+  }
+}
 
 class SectionTitle extends StatelessWidget {
   final String title;
@@ -66,7 +83,10 @@ class ImagePlaceholder extends StatelessWidget {
                 top: Gap.s,
                 right: Gap.s,
                 child: Chip(
-                  label: Text(badgeText!, style: Theme.of(context).textTheme.labelSmall),
+                  label: Text(
+                    badgeText!,
+                    style: Theme.of(context).textTheme.labelSmall,
+                  ),
                 ),
               ),
           ],
@@ -76,19 +96,23 @@ class ImagePlaceholder extends StatelessWidget {
   }
 }
 
-
 class AttributionFooter extends StatelessWidget {
   const AttributionFooter({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsetsGeometry.symmetric(vertical: Gap.m),
-      child: Text('Recipe data provided by TheMealDB - www.themealdb.com',
-      textAlign: TextAlign.center,
-      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-        color: Theme.of(context).colorScheme.onSurfaceVariant,
-      ),), 
+    return Center(
+      child: TextButton(
+        onPressed: () =>
+            openExternalWebsite(context, Uri.https('www.themealdb.com')),
+        style: TextButton.styleFrom(
+          padding: const EdgeInsets.symmetric(vertical: Gap.m),
+        ),
+        child: const Text(
+          'Recipe data provided by TheMealDB - www.themealdb.com',
+          textAlign: TextAlign.center,
+        ),
+      ),
     );
   }
 }

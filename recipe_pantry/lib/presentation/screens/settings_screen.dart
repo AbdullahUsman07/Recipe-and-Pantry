@@ -281,17 +281,25 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           ),
           const SizedBox(height: 12),
           const SectionTitle(title: 'CREDITS'),
-          const AppCard(
+          AppCard(
             title: 'TheMealDB',
             subtitle: 'Recipe data provided by TheMealDB (www.themealdb.com)',
             icon: Icons.restaurant_menu,
-            trailing: SizedBox.shrink(),
+            trailing: const Icon(Icons.open_in_new),
+            onTap: () => openExternalWebsite(
+              context,
+              Uri.https('www.themealdb.com'),
+            ),
           ),
-          const AppCard(
+          AppCard(
             title: 'Open Food Facts',
             subtitle: 'Barcode product names from Open Food Facts',
             icon: Icons.qr_code,
-            trailing: SizedBox.shrink(),
+            trailing: const Icon(Icons.open_in_new),
+            onTap: () => openExternalWebsite(
+              context,
+              Uri.https('world.openfoodfacts.org'),
+            ),
           ),
           const SizedBox(height: 16),
           PrimaryButton(
