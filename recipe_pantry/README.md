@@ -4,7 +4,7 @@
 
 | Screen | What the user does | What the app does | Done |
 | :--- | :--- | :--- | :---: |
-| 01 Welcome | Taps Continue as guest | Navigates to `/home` offline with local state | ☑ |
+| 01 Welcome | Taps Continue as guest | Uses Firebase guest auth online or a persistent local pantry when offline; later sign-in/register merges local items | ☑ |
 | 01 Welcome | Taps Sign in / Register | Pushes `/auth` | ☑ |
 | 02 Auth | Taps Continue with invalid email/password | Shows inline validation errors under fields, stays on screen | ☑ |
 | 02 Auth | Taps Continue with valid email & password | Navigates to `/home` | ☑ |
@@ -33,6 +33,8 @@
 | 11 Settings | Taps Sync now or Sign out | Updates sync timestamp with `SnackBar` / navigates to `/welcome` | ☑ |
 
 Expiry reminders are scheduled on-device (Android/iOS) using local time. Defaults are three and one day before expiry at 09:00. Reminder days, time, and the enabled state can be changed in Settings; tapping a reminder opens Pantry filtered to Expiring Soon items.
+
+Guest mode can also start without connectivity. In that case, pantry items are stored locally on the device and are merged into the signed-in account after the user registers or signs in while online.
 
 ## Layout
 

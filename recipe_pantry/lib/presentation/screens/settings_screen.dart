@@ -300,6 +300,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             isOutlined: true,
             onPressed: () async {
               await ref.read(authRepositoryProvider).signOut();
+              if (ref.read(offlineGuestModeProvider)) {
+                await ref.read(offlineGuestModeProvider.notifier).disable();
+              }
               if (!context.mounted) return;
               context.go('/welcome');
             },

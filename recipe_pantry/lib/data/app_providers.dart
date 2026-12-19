@@ -1,10 +1,12 @@
 import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
+import 'package:internet_connection_checker_plus/internet_connection_checker_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'local/app_database.dart';
 import 'expiry_notification_service.dart';
@@ -18,6 +20,7 @@ import 'repositories/drift_shopping_repository.dart';
 import 'repositories/favorites_repository.dart';
 import 'repositories/firebase_auth_repository.dart';
 import 'repositories/firestore_pantry_repository.dart';
+import 'repositories/local_guest_pantry_repository.dart';
 import 'repositories/my_recipes_repository.dart';
 import 'repositories/pantry_repository.dart';
 import 'repositories/shopping_repository.dart';
@@ -31,6 +34,40 @@ final databaseProvider = Provider<AppDatabase>((ref) {
   ref.onDispose(db.close);
   return db;
 });
+
+const offlineGuestModePreferenceKey = 'offlineGuestMode';
+
+final offlineGuestInitialValueProvider = Provider<bool>((ref) => false);
+
+class OfflineGuestModeNotifier extends Notifier<bool> {
+  @override
+  bool build() => ref.watch(offlineGuestInitialValueProvider);
+
+  Future<void> enable() async {
+    final preferences = await SharedPreferences.getInstance();
+    final saved = await preferences.setBool(
+      offlineGuestModePreferenceKey,
+      true,
+    );
+    if (!saved) throw StateError('Could not save offline guest mode.');
+    state = true;
+  }
+
+  Future<void> disable() async {
+    final preferences = await SharedPreferences.getInstance();
+    final saved = await preferences.setBool(
+      offlineGuestModePreferenceKey,
+      false,
+    );
+    if (!saved) throw StateError('Could not clear offline guest mode.');
+    state = false;
+  }
+}
+
+final offlineGuestModeProvider =
+    NotifierProvider<OfflineGuestModeNotifier, bool>(
+      OfflineGuestModeNotifier.new,
+    );
 
 final barcodeRepositoryProvider = Provider<BarcodeRepository>((ref) {
   final client = http.Client();
@@ -83,14 +120,43 @@ final authStateProvider = StreamProvider<AppUser?>(
   (ref) => ref.watch(authRepositoryProvider).watchAuthState(),
 );
 
-final pantryRepositoryProvider = Provider<PantryRepository>(
+final deviceConnectivityProvider = StreamProvider<bool>((ref) async* {
+  final connection = InternetConnection.createInstance(
+    triggerStream: Connectivity().onConnectivityChanged,
+  );
+  ref.onDispose(() => unawaited(connection.dispose()));
+  yield await connection.hasInternetAccess;
+  yield* connection.onStatusChange.map(
+    (status) => status == InternetStatus.connected,
+  );
+});
+
+final cloudPantryRepositoryProvider = Provider<PantryRepository>(
   (ref) => FirestorePantryRepository(
     FirebaseFirestore.instance,
     FirebaseAuth.instance,
   ),
 );
 
+final localGuestPantryRepositoryProvider = Provider<LocalGuestPantryRepository>(
+  (ref) {
+    final repository = LocalGuestPantryRepository();
+    ref.onDispose(repository.dispose);
+    return repository;
+  },
+);
+
+final pantryRepositoryProvider = Provider<PantryRepository>((ref) {
+  if (ref.watch(offlineGuestModeProvider)) {
+    return ref.watch(localGuestPantryRepositoryProvider);
+  }
+  return ref.watch(cloudPantryRepositoryProvider);
+});
+
 final pantryStreamProvider = StreamProvider<List<PantryItem>>((ref) {
+  if (ref.watch(offlineGuestModeProvider)) {
+    return ref.watch(localGuestPantryRepositoryProvider).watchAll();
+  }
   final uid =
       ref.watch(authStateProvider.select((a) => a.value?.uid)) ??
       FirebaseAuth.instance.currentUser?.uid;
@@ -123,6 +189,9 @@ final pantryProvider = Provider<AsyncValue<List<PantryItem>>>((ref) {
 });
 
 final pantrySyncStateProvider = StreamProvider<PantrySyncState>((ref) {
+  if (ref.watch(offlineGuestModeProvider)) {
+    return Stream.value(PantrySyncState.offline);
+  }
   final uid =
       ref.watch(authStateProvider.select((a) => a.value?.uid)) ??
       FirebaseAuth.instance.currentUser?.uid;

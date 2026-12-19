@@ -58,26 +58,35 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
     if (_loading || !_formKey.currentState!.validate()) return;
     await _runAuthAction(() async {
       final auth = ref.read(authRepositoryProvider);
+      final localGuest = ref.read(offlineGuestModeProvider);
+      final localPantry = ref.read(localGuestPantryRepositoryProvider);
+      final localItems =
+          localGuest ? await localPantry.getAllOnce() : const <PantryItem>[];
+      final pantry = ref.read(cloudPantryRepositoryProvider);
+      var guestItems = const <PantryItem>[];
       if (_isRegister) {
         await auth.registerWithEmail(
           _emailController.text,
           _passwordController.text,
           _usernameController.text,
         );
-        return;
+      } else {
+        final currentUser = auth.currentUser;
+        // Read guest items before sign-in while still authorized for the guest UID.
+        if (!localGuest && currentUser != null && currentUser.isAnonymous) {
+          guestItems = await pantry.getAllOnce();
+        }
+        await auth.signInWithEmail(
+          _emailController.text,
+          _passwordController.text,
+        );
       }
 
-      final currentUser = auth.currentUser;
-      final pantry = ref.read(pantryRepositoryProvider);
-      // Read guest items before sign-in while still authorized for the guest UID.
-      final guestItems = (currentUser != null && currentUser.isAnonymous)
-          ? await pantry.getAllOnce()
-          : const <PantryItem>[];
-
-      await auth.signInWithEmail(
-        _emailController.text,
-        _passwordController.text,
-      );
+      if (localGuest) {
+        await pantry.mergeItems(localItems);
+        await localPantry.clearAll();
+        await ref.read(offlineGuestModeProvider.notifier).disable();
+      }
 
       if (guestItems.isNotEmpty) {
         await pantry.mergeItems(guestItems);
@@ -94,9 +103,23 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
     });
   }
 
-  Future<void> _skipAsGuest() => _runAuthAction(
-        () => ref.read(authRepositoryProvider).ensureGuestSession(),
-      );
+  Future<void> _skipAsGuest() => _runAuthAction(() async {
+        if (ref.read(offlineGuestModeProvider)) return;
+        try {
+          await ref.read(authRepositoryProvider).ensureGuestSession();
+        } catch (_) {
+          await ref.read(offlineGuestModeProvider.notifier).enable();
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text(
+                  'You are using a local guest pantry. Sign in when online to sync it.',
+                ),
+              ),
+            );
+          }
+        }
+      });
 
   @override
   Widget build(BuildContext context) {

@@ -25,7 +25,9 @@ final routerProvider = Provider<GoRouter>((ref) {
   bool hasSession() => authRepo.currentUser != null;
 
   final router = GoRouter(
-    initialLocation: hasSession() ? '/home' : '/welcome',
+    initialLocation: hasSession() || ref.read(offlineGuestModeProvider)
+        ? '/home'
+        : '/welcome',
     redirect: (context, state) {
       if (state.matchedLocation == '/welcome' && hasSession()) {
         return '/home';

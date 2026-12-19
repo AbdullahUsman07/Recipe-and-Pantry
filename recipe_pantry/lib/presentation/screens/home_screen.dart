@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:recipe_pantry/data/repositories/pantry_repository.dart';
 import '../../app/spacing.dart';
 import '../../data/app_providers.dart';
 import '../../data/sample_data.dart';
@@ -21,7 +20,12 @@ class HomeScreen extends ConsumerWidget {
     // final user = ref.watch(authStateProvider).value;
     //final cookNowRecipes = recipes.take(2).toList();
     final scheme = Theme.of(context).colorScheme;
-    final syncState = ref.watch(pantrySyncStateProvider).value ?? PantrySyncState.synced;
+    final connectivity = ref.watch(deviceConnectivityProvider);
+    final statusLabel = connectivity.when(
+      data: (hasConnection) => hasConnection ? 'ONLINE' : 'OFFLINE',
+      loading: () => 'CHECKING',
+      error: (_, _) => 'UNKNOWN',
+    );
 
     return Scaffold(
       appBar: AppBar(
@@ -31,11 +35,7 @@ class HomeScreen extends ConsumerWidget {
             padding: const EdgeInsets.only(right: 4),
             child: Chip(
               label: Text(
-                switch (syncState) {
-                  PantrySyncState.synced => 'SYNCED',
-                  PantrySyncState.pending => 'PENDING SYNC',
-                  PantrySyncState.offline => 'OFFLINE',
-                },
+                statusLabel,
                 style: Theme.of(context).textTheme.labelSmall,
               ),
               backgroundColor: scheme.primaryContainer,
@@ -96,30 +96,34 @@ class HomeScreen extends ConsumerWidget {
                       )
                     else
                       ...expiringItems.map((item) {
-                        final isExpired = item.status == FreshnessStatus.expired;
+                        final isExpired =
+                            item.status == FreshnessStatus.expired;
                         return AppCard(
                           title: item.isFavorite ? '★ ${item.name}' : item.name,
                           subtitle:
                               '${item.batches.length > 1 ? formatBatchSummary(item) : item.quantity} • ${item.zone}',
-                          icon: isExpired ? Icons.error_outline : Icons.schedule,
+                          icon: isExpired
+                              ? Icons.error_outline
+                              : Icons.schedule,
                           iconColor: isExpired ? scheme.error : scheme.tertiary,
                           trailing: Chip(
                             label: Text(
                               isExpired
                                   ? 'EXPIRED'
-                                  : item.expiryLabel
-                                      .replaceFirst('Expires in ', ''),
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .labelSmall
+                                  : item.expiryLabel.replaceFirst(
+                                      'Expires in ',
+                                      '',
+                                    ),
+                              style: Theme.of(context).textTheme.labelSmall
                                   ?.copyWith(
                                     color: isExpired
                                         ? scheme.onErrorContainer
                                         : null,
                                   ),
                             ),
-                            backgroundColor:
-                                isExpired ? scheme.errorContainer : null,
+                            backgroundColor: isExpired
+                                ? scheme.errorContainer
+                                : null,
                           ),
                           onTap: () => context.push('/item-detail/${item.id}'),
                         );
@@ -185,8 +189,9 @@ class HomeScreen extends ConsumerWidget {
                                     Stack(
                                       children: [
                                         ClipRRect(
-                                          borderRadius:
-                                              BorderRadius.circular(12),
+                                          borderRadius: BorderRadius.circular(
+                                            12,
+                                          ),
                                           child: AspectRatio(
                                             aspectRatio: 16 / 7,
                                             child: Image.network(
@@ -194,11 +199,11 @@ class HomeScreen extends ConsumerWidget {
                                               fit: BoxFit.cover,
                                               errorBuilder: (_, __, ___) =>
                                                   ImagePlaceholder(
-                                                icon: Icons.dinner_dining,
-                                                aspectRatio: 16 / 7,
-                                                badgeText:
-                                                    '${recipe.matchPercent}% match',
-                                              ),
+                                                    icon: Icons.dinner_dining,
+                                                    aspectRatio: 16 / 7,
+                                                    badgeText:
+                                                        '${recipe.matchPercent}% match',
+                                                  ),
                                             ),
                                           ),
                                         ),
@@ -208,9 +213,9 @@ class HomeScreen extends ConsumerWidget {
                                           child: Chip(
                                             label: Text(
                                               '${recipe.matchPercent}% match',
-                                              style: Theme.of(context)
-                                                  .textTheme
-                                                  .labelSmall,
+                                              style: Theme.of(
+                                                context,
+                                              ).textTheme.labelSmall,
                                             ),
                                           ),
                                         ),
@@ -220,7 +225,8 @@ class HomeScreen extends ConsumerWidget {
                                     ImagePlaceholder(
                                       icon: Icons.dinner_dining,
                                       aspectRatio: 16 / 7,
-                                      badgeText: '${recipe.matchPercent}% match',
+                                      badgeText:
+                                          '${recipe.matchPercent}% match',
                                     ),
                                   const SizedBox(height: Gap.s),
                                   Text(

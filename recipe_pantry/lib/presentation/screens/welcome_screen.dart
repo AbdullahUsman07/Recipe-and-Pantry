@@ -7,6 +7,53 @@ import '../widgets/primary_button.dart';
 class WelcomeScreen extends ConsumerWidget {
   const WelcomeScreen({super.key});
 
+  Future<void> _continueAsGuest(BuildContext context, WidgetRef ref) async {
+    final offlineGuest = ref.read(offlineGuestModeProvider);
+    try {
+      final localItems = await ref
+          .read(localGuestPantryRepositoryProvider)
+          .getAllOnce();
+      if (offlineGuest || localItems.isNotEmpty) {
+        if (!offlineGuest) {
+          await ref.read(offlineGuestModeProvider.notifier).enable();
+        }
+        if (context.mounted) context.go('/home');
+        return;
+      }
+    } catch (error) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not load local guest data: $error')),
+      );
+      return;
+    }
+
+    try {
+      await ref.read(authRepositoryProvider).ensureGuestSession();
+    } catch (_) {
+      try {
+        await ref.read(offlineGuestModeProvider.notifier).enable();
+      } catch (storageError) {
+        if (!context.mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not start guest mode: $storageError')),
+        );
+        return;
+      }
+
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'You are using a local guest pantry. Sign in when online to sync it.',
+          ),
+        ),
+      );
+    }
+
+    if (context.mounted) context.go('/home');
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final scheme = Theme.of(context).colorScheme;
@@ -35,8 +82,8 @@ class WelcomeScreen extends ConsumerWidget {
                 'Recipe & Pantry',
                 textAlign: TextAlign.center,
                 style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
+                  fontWeight: FontWeight.bold,
+                ),
               ),
               const SizedBox(height: 12),
               Text(
@@ -44,25 +91,15 @@ class WelcomeScreen extends ConsumerWidget {
                 'and never lose food to an expiry date again.',
                 textAlign: TextAlign.center,
                 style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                      color: scheme.onSurfaceVariant,
-                      height: 1.4,
-                    ),
+                  color: scheme.onSurfaceVariant,
+                  height: 1.4,
+                ),
               ),
               const Spacer(),
               PrimaryButton(
                 label: 'Continue as guest',
                 icon: Icons.arrow_forward,
-                onPressed: () async {
-                  try {
-                    await ref.read(authRepositoryProvider).ensureGuestSession();
-                    if (context.mounted) context.go('/home');
-                  } catch (e) {
-                    if (!context.mounted) return;
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text('$e')),
-                    );
-                  }
-                },
+                onPressed: () => _continueAsGuest(context, ref),
               ),
               const SizedBox(height: 12),
               PrimaryButton(
@@ -75,9 +112,9 @@ class WelcomeScreen extends ConsumerWidget {
               Text(
                 'Works offline. Create an account later without losing your pantry.',
                 textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: scheme.onSurfaceVariant,
-                    ),
+                style: Theme.of(
+                  context,
+                ).textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
               ),
             ],
           ),

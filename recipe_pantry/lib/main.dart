@@ -5,6 +5,7 @@ import 'app/theme.dart';
 import 'data/app_providers.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'firebase_options.dart';
 
 Future<void> main() async {
@@ -19,7 +20,19 @@ Future<void> main() async {
           onTimeout: () => FirebaseAuth.instance.currentUser,
         );
   } catch (_) {}
-  runApp(const ProviderScope(child: RecipePantryApp()));
+  final preferences = await SharedPreferences.getInstance();
+  final offlineGuestAtStartup =
+      preferences.getBool(offlineGuestModePreferenceKey) ?? false;
+  runApp(
+    ProviderScope(
+      overrides: [
+        offlineGuestInitialValueProvider.overrideWithValue(
+          offlineGuestAtStartup,
+        ),
+      ],
+      child: const RecipePantryApp(),
+    ),
+  );
 }
 
 class RecipePantryApp extends ConsumerWidget {
