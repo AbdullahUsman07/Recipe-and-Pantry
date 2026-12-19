@@ -18,7 +18,7 @@ class AddItemScreen extends ConsumerStatefulWidget {
 class _AddItemScreenState extends ConsumerState<AddItemScreen> {
   final _formKey = GlobalKey<FormState>();
   final _nameController = TextEditingController();
-  final _expiryController = TextEditingController(text: '18/11/2026');
+  late final TextEditingController _expiryController;
   int _quantity = 1;
   String _unit = 'pcs';
   String _selectedZone = 'Fridge';
@@ -29,9 +29,79 @@ class _AddItemScreenState extends ConsumerState<AddItemScreen> {
   static const _zones = ['Fridge', 'Freezer', 'Pantry', 'Spices'];
   static const _units = ['pcs', 'g', 'kg', 'L', 'ml'];
 
+  DateTime _today() {
+    final now = DateTime.now();
+    return DateTime(now.year, now.month, now.day);
+  }
+
+  String _formatDate(DateTime date) {
+    final day = date.day.toString().padLeft(2, '0');
+    final month = date.month.toString().padLeft(2, '0');
+    return '$day/$month/${date.year}';
+  }
+
+  DateTime? _parseDate(String input) {
+    final parts = input.trim().split('/');
+    if (parts.length != 3) return null;
+    final day = int.tryParse(parts[0]);
+    final month = int.tryParse(parts[1]);
+    final year = int.tryParse(parts[2]);
+    if (day == null || month == null || year == null) return null;
+    if (month < 1 || month > 12 || day < 1 || day > 31) return null;
+    final parsed = DateTime(year, month, day);
+    if (parsed.year != year || parsed.month != month || parsed.day != day) {
+      return null;
+    }
+    return parsed;
+  }
+
+  Future<void> _showExpiredDateDialog() {
+    return showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Expired item'),
+        content: const Text(
+          "You can't enter expired items in the pantry. Please pick today or a future date.",
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('OK'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _pickExpiryDate() async {
+    final today = _today();
+    final current = _parseDate(_expiryController.text);
+    final initialDate = (current != null && !current.isBefore(today))
+        ? current
+        : today;
+
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: initialDate,
+      firstDate: DateTime(2000),
+      lastDate: DateTime(today.year + 20),
+    );
+    if (picked == null || !mounted) return;
+
+    if (picked.isBefore(today)) {
+      await _showExpiredDateDialog();
+      return;
+    }
+
+    setState(() {
+      _expiryController.text = _formatDate(picked);
+    });
+  }
+
   @override
   void initState() {
     super.initState();
+    _expiryController = TextEditingController(text: _formatDate(_today()));
     if (widget.itemId != null) {
       final items = ref.read(pantryProvider).value ?? [];
       final idx = items.indexWhere((i) => i.id == widget.itemId);
@@ -41,6 +111,13 @@ class _AddItemScreenState extends ConsumerState<AddItemScreen> {
         _nameController.text = existing.name;
         _selectedZone = _zones.contains(existing.zone) ? existing.zone : 'Pantry';
         _noExpiry = existing.status == FreshnessStatus.noExpiry;
+        if (existing.expiryLabel.startsWith('Expires on ')) {
+          final existingDate =
+              existing.expiryLabel.replaceFirst('Expires on ', '').trim();
+          if (_parseDate(existingDate) != null) {
+            _expiryController.text = existingDate;
+          }
+        }
         final parts = existing.quantity.split(' ');
         if (parts.length == 2) {
           _quantity = int.tryParse(parts[0]) ?? 1;
@@ -59,11 +136,19 @@ class _AddItemScreenState extends ConsumerState<AddItemScreen> {
 
   Future<void> _save() async {
     if (_saving || !_formKey.currentState!.validate()) return;
+    final expiryText = _expiryController.text.trim();
+    if (!_noExpiry && expiryText.isNotEmpty) {
+      final parsedExpiry = _parseDate(expiryText);
+      if (parsedExpiry != null && parsedExpiry.isBefore(_today())) {
+        await _showExpiredDateDialog();
+        return;
+      }
+    }
+
     setState(() => _saving = true);
 
     final name = _nameController.text.trim();
     final quantityStr = '$_quantity $_unit';
-    final expiryText = _expiryController.text.trim();
     final expiryLabel = _noExpiry || expiryText.isEmpty
         ? 'No expiry date'
         : 'Expires on $expiryText';
@@ -202,10 +287,23 @@ class _AddItemScreenState extends ConsumerState<AddItemScreen> {
             TextFormField(
               controller: _expiryController,
               enabled: !_noExpiry,
-              decoration: const InputDecoration(
+              keyboardType: TextInputType.datetime,
+              decoration: InputDecoration(
                 labelText: 'Expiry date',
-                suffixIcon: Icon(Icons.calendar_today),
+                hintText: _formatDate(_today()),
+                suffixIcon: IconButton(
+                  tooltip: 'Select expiry date',
+                  icon: const Icon(Icons.calendar_today),
+                  onPressed: _noExpiry ? null : _pickExpiryDate,
+                ),
               ),
+              validator: (v) {
+                if (_noExpiry || v == null || v.trim().isEmpty) return null;
+                if (_parseDate(v) == null) {
+                  return 'Please enter a valid date (DD/MM/YYYY)';
+                }
+                return null;
+              },
             ),
             CheckboxListTile(
               contentPadding: EdgeInsets.zero,
