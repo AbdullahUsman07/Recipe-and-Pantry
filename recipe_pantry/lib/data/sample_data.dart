@@ -1,4 +1,3 @@
-
 enum FreshnessStatus { expired, expiringSoon, fresh, noExpiry }
 
 class PantryBatch {
@@ -41,7 +40,6 @@ class PantryItem{
     this.isFavorite = false,
     this.batches = const [],
   });
-
 
   PantryItem copyWith({
     String? id,
@@ -96,6 +94,22 @@ class RecipeItem{
     required this.instructions,
     this.imageUrl,
   });
+}
+
+class MyRecipeEntry{
+  final RecipeItem recipe;
+  final bool isFavorite;
+  final int preparedCount;
+  final DateTime? lastPreparedAt;
+
+  const MyRecipeEntry({
+    required this.recipe,
+    required this.isFavorite,
+    required this.preparedCount,
+    required this.lastPreparedAt,
+  });
+
+  bool get isPrepared => preparedCount > 0;
 }
 
 class ShoppingItem{

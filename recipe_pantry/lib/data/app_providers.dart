@@ -4,10 +4,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'local/app_database.dart';
 import 'repositories/auth_repository.dart';
 import 'repositories/drift_favorites_repository.dart';
+import 'repositories/drift_my_recipes_repository.dart';
 import 'repositories/drift_shopping_repository.dart';
 import 'repositories/favorites_repository.dart';
 import 'repositories/firebase_auth_repository.dart';
 import 'repositories/firestore_pantry_repository.dart';
+import 'repositories/my_recipes_repository.dart';
 import 'repositories/pantry_repository.dart';
 import 'repositories/shopping_repository.dart';
 import 'sample_data.dart';
@@ -36,6 +38,22 @@ final shoppingRepositoryProvider = Provider<ShoppingRepository>(
 final shoppingListProvider = StreamProvider<List<ShoppingItem>>(
   (ref) => ref.watch(shoppingRepositoryProvider).watchAll(),
 );
+
+final myRecipesRepositoryProvider = Provider<MyRecipesRepository>(
+  (ref) => DriftMyRecipesRepository(ref.watch(databaseProvider)),
+);
+
+final myRecipeEntriesProvider = StreamProvider<List<MyRecipeEntry>>(
+  (ref) => ref.watch(myRecipesRepositoryProvider).watchAll(),
+);
+
+final myRecipeIdsProvider = Provider<Set<String>>((ref) {
+  final entries = ref.watch(myRecipeEntriesProvider).value ?? const [];
+  return entries
+      .where((entry) => entry.isFavorite || entry.isPrepared)
+      .map((entry) => entry.recipe.id)
+      .toSet();
+});
 
 // ---- Path B: Firebase Auth & Firestore (Users + Cloud Pantry) ----
 final authRepositoryProvider = Provider<AuthRepository>(
@@ -129,29 +147,57 @@ class RecipeQuery{
 
 final cookNowRecipesProvider = FutureProvider<List<RecipeItem>>((ref) async {
   final pantryItems = ref.watch(pantryProvider).value ?? const <PantryItem>[];
-  return ref.watch(recipesRepositoryProvider).getRecipesForPantry(pantryItems);
+  final hiddenIds = ref.watch(myRecipeIdsProvider);
+  final recipes = await ref
+      .watch(recipesRepositoryProvider)
+      .getRecipesForPantry(pantryItems);
+  return recipes.where((recipe) => !hiddenIds.contains(recipe.id)).toList();
 });
 
 final filteredRecipesProvider =
     FutureProvider.family<List<RecipeItem>, RecipeQuery>((ref, query) async {
-  final pantryItems = ref.watch(pantryProvider).value ?? const <PantryItem>[];
-  final repo = ref.watch(recipesRepositoryProvider);
+      final pantryItems =
+          ref.watch(pantryProvider).value ?? const <PantryItem>[];
+      final hiddenIds = ref.watch(myRecipeIdsProvider);
+      final repo = ref.watch(recipesRepositoryProvider);
 
-  if (query.search.trim().isNotEmpty) {
-    final results = await repo.searchRecipes(query.search, pantryItems);
-    if (query.category == 'Pantry') return results;
-    return results
-        .where((r) => r.category.toLowerCase() == query.category.toLowerCase())
-        .toList();
+      if (query.search.trim().isNotEmpty) {
+        final results = await repo.searchRecipes(query.search, pantryItems);
+        return results.where((recipe) {
+          final matchesCategory =
+              query.category == 'Pantry' ||
+              recipe.category.toLowerCase() == query.category.toLowerCase();
+          return matchesCategory && !hiddenIds.contains(recipe.id);
+        }).toList();
+      }
+
+      final results = await repo.getRecipesByCategory(
+        query.category,
+        pantryItems,
+      );
+      return results.where((recipe) => !hiddenIds.contains(recipe.id)).toList();
+    });
+
+final recipeDetailProvider = FutureProvider.family<RecipeItem?, String>((
+  ref,
+  recipeId,
+) async {
+  final pantryItems = ref.watch(pantryProvider).value ?? const <PantryItem>[];
+  final savedEntries = ref.watch(myRecipeEntriesProvider).value ?? const [];
+  RecipeItem? savedRecipe;
+  for (final entry in savedEntries) {
+    if (entry.recipe.id == recipeId) {
+      savedRecipe = entry.recipe;
+      break;
+    }
   }
-
-  return repo.getRecipesByCategory(query.category, pantryItems);
-});
-
-final recipeDetailProvider =
-    FutureProvider.family<RecipeItem?, String>((ref, recipeId) async {
-  final pantryItems = ref.watch(pantryProvider).value ?? const <PantryItem>[];
-  return ref
-      .watch(recipesRepositoryProvider)
-      .getRecipeById(recipeId, pantryItems);
+  try {
+    return await ref
+            .watch(recipesRepositoryProvider)
+            .getRecipeById(recipeId, pantryItems) ??
+        savedRecipe;
+  } on RecipeApiException {
+    if (savedRecipe != null) return savedRecipe;
+    rethrow;
+  }
 });

@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -15,6 +14,7 @@ import '../presentation/screens/recipe_screen.dart';
 import '../presentation/screens/shopping_list_screen.dart';
 import '../presentation/screens/settings_screen.dart';
 import '../presentation/screens/item_detail_screen.dart';
+import '../presentation/screens/my_recipes_screen.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
   final authRepo = ref.read(authRepositoryProvider);
@@ -57,6 +57,10 @@ final routerProvider = Provider<GoRouter>((ref) {
           builder: (context, state) => const RecipesScreen(),
         ),
         GoRoute(
+          path: '/my-recipes',
+          builder: (context, state) => const MyRecipesScreen(),
+        ),
+        GoRoute(
           path: '/shopping-list',
           builder: (context, state) => const ShoppingListScreen(),
         ),
@@ -96,8 +100,6 @@ final routerProvider = Provider<GoRouter>((ref) {
   );
 });
 
-
-
 class MainNavShell extends StatelessWidget {
   final String location;
   final Widget child;
@@ -110,7 +112,9 @@ class MainNavShell extends StatelessWidget {
 
   int _currentIndex() {
     if (location.startsWith('/pantry')) return 1;
-    if (location.startsWith('/recipes')) return 2;
+    if (location.startsWith('/recipes') || location.startsWith('/my-recipes')) {
+      return 2;
+    }
     if (location.startsWith('/shopping-list')) return 3;
     return 0;
   }

@@ -120,6 +120,11 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
       appBar: AppBar(
         title: const Text('Recipes'),
         actions: [
+          IconButton(
+            tooltip: 'My recipes',
+            icon: const Icon(Icons.bookmarks_outlined),
+            onPressed: () => context.push('/my-recipes'),
+          ),
           Padding(
             padding: const EdgeInsets.only(right: Gap.m),
             child: Chip(

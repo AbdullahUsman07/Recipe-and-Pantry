@@ -22,6 +22,24 @@ class RecipeDetailScreen extends ConsumerWidget {
     ];
   }
 
+  Future<void> _toggleFavorite(
+    BuildContext context,
+    WidgetRef ref,
+    RecipeItem recipe,
+    bool isFavorite,
+  ) async {
+    try {
+      await ref
+          .read(myRecipesRepositoryProvider)
+          .setFavorite(recipe, !isFavorite);
+    } catch (error) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not update favorite: $error')),
+      );
+    }
+  }
+
   Future<void> _prepareRecipe(
     BuildContext context,
     WidgetRef ref,
@@ -38,8 +56,22 @@ class RecipeDetailScreen extends ConsumerWidget {
     );
     if (deductions == null || !context.mounted) return;
     if (deductions.isEmpty) {
+      try {
+        await ref.read(myRecipesRepositoryProvider).markPrepared(recipe);
+      } catch (error) {
+        if (!context.mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Could not save preparation history: $error'),
+          ),
+        );
+        return;
+      }
+      if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('No pantry quantities were selected.')),
+        const SnackBar(
+          content: Text('Recipe added to prepared history; pantry unchanged.'),
+        ),
       );
       return;
     }
@@ -56,6 +88,13 @@ class RecipeDetailScreen extends ConsumerWidget {
       return;
     }
 
+    Object? historyError;
+    try {
+      await ref.read(myRecipesRepositoryProvider).markPrepared(recipe);
+    } catch (e) {
+      historyError = e;
+    }
+
     try {
       for (final itemId in depletedIds) {
         await ref.read(favoritesRepositoryProvider).removeFavorite(itemId);
@@ -64,20 +103,36 @@ class RecipeDetailScreen extends ConsumerWidget {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Pantry updated, but a depleted favorite could not be removed: $e'),
+          content: Text([
+            'Pantry updated, but a depleted favorite could not be removed: $e',
+            if (historyError != null)
+              'Preparation history could not be saved: $historyError',
+          ].join(' ')),
         ),
       );
       return;
     }
     if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Pantry updated. Ready to prepare!')),
+      SnackBar(
+        content: Text(
+          historyError == null
+              ? 'Pantry updated. Ready to prepare!'
+              : 'Pantry updated, but preparation history could not be saved: $historyError',
+        ),
+      ),
     );
   }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final recipeAsync = ref.watch(recipeDetailProvider(recipeId));
+    final savedRecipes =
+        ref.watch(myRecipeEntriesProvider).value ?? const <MyRecipeEntry>[];
+    final currentRecipe = recipeAsync.value;
+    final isFavorite = savedRecipes.any(
+      (entry) => entry.recipe.id == recipeId && entry.isFavorite,
+    );
     final pantryItems = ref.watch(pantryProvider).value ?? const <PantryItem>[];
     final scheme = Theme.of(context).colorScheme;
 
@@ -86,15 +141,15 @@ class RecipeDetailScreen extends ConsumerWidget {
         title: const Text('Recipe Detail'),
         actions: [
           IconButton(
-            tooltip: 'Bookmark offline',
-            icon: const Icon(Icons.bookmark_border),
-            onPressed: () {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('Recipe cached for this session'),
-                ),
-              );
-            },
+            tooltip: isFavorite ? 'Remove from favorites' : 'Add to favorites',
+            icon: Icon(
+              isFavorite ? Icons.favorite : Icons.favorite_border,
+              color: isFavorite ? scheme.error : null,
+            ),
+            onPressed: currentRecipe == null
+                ? null
+                : () =>
+                      _toggleFavorite(context, ref, currentRecipe, isFavorite),
           ),
         ],
       ),
@@ -107,7 +162,9 @@ class RecipeDetailScreen extends ConsumerWidget {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text('Could not load recipe: $e', textAlign: TextAlign.center),
+                  Text(
+                    'Could not load recipe: $e', textAlign: TextAlign.center,
+                  ),
                   const SizedBox(height: Gap.s),
                   FilledButton(
                     onPressed: () =>

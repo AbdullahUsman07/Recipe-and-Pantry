@@ -718,6 +718,435 @@ class ShoppingItemRowsCompanion extends UpdateCompanion<ShoppingItemRow> {
   }
 }
 
+class $MyRecipeRowsTable extends MyRecipeRows
+    with TableInfo<$MyRecipeRowsTable, MyRecipeRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $MyRecipeRowsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _snapshotMeta = const VerificationMeta(
+    'snapshot',
+  );
+  @override
+  late final GeneratedColumn<String> snapshot = GeneratedColumn<String>(
+    'snapshot',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _isFavoriteMeta = const VerificationMeta(
+    'isFavorite',
+  );
+  @override
+  late final GeneratedColumn<bool> isFavorite = GeneratedColumn<bool>(
+    'is_favorite',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_favorite" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _preparedCountMeta = const VerificationMeta(
+    'preparedCount',
+  );
+  @override
+  late final GeneratedColumn<int> preparedCount = GeneratedColumn<int>(
+    'prepared_count',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _lastPreparedAtMeta = const VerificationMeta(
+    'lastPreparedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> lastPreparedAt =
+      GeneratedColumn<DateTime>(
+        'last_prepared_at',
+        aliasedName,
+        true,
+        type: DriftSqlType.dateTime,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    snapshot,
+    isFavorite,
+    preparedCount,
+    lastPreparedAt,
+    updatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'my_recipe_rows';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<MyRecipeRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('snapshot')) {
+      context.handle(
+        _snapshotMeta,
+        snapshot.isAcceptableOrUnknown(data['snapshot']!, _snapshotMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_snapshotMeta);
+    }
+    if (data.containsKey('is_favorite')) {
+      context.handle(
+        _isFavoriteMeta,
+        isFavorite.isAcceptableOrUnknown(data['is_favorite']!, _isFavoriteMeta),
+      );
+    }
+    if (data.containsKey('prepared_count')) {
+      context.handle(
+        _preparedCountMeta,
+        preparedCount.isAcceptableOrUnknown(
+          data['prepared_count']!,
+          _preparedCountMeta,
+        ),
+      );
+    }
+    if (data.containsKey('last_prepared_at')) {
+      context.handle(
+        _lastPreparedAtMeta,
+        lastPreparedAt.isAcceptableOrUnknown(
+          data['last_prepared_at']!,
+          _lastPreparedAtMeta,
+        ),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  MyRecipeRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return MyRecipeRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      snapshot: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}snapshot'],
+      )!,
+      isFavorite: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_favorite'],
+      )!,
+      preparedCount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}prepared_count'],
+      )!,
+      lastPreparedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}last_prepared_at'],
+      ),
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $MyRecipeRowsTable createAlias(String alias) {
+    return $MyRecipeRowsTable(attachedDatabase, alias);
+  }
+}
+
+class MyRecipeRow extends DataClass implements Insertable<MyRecipeRow> {
+  final String id;
+  final String snapshot;
+  final bool isFavorite;
+  final int preparedCount;
+  final DateTime? lastPreparedAt;
+  final DateTime updatedAt;
+  const MyRecipeRow({
+    required this.id,
+    required this.snapshot,
+    required this.isFavorite,
+    required this.preparedCount,
+    this.lastPreparedAt,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['snapshot'] = Variable<String>(snapshot);
+    map['is_favorite'] = Variable<bool>(isFavorite);
+    map['prepared_count'] = Variable<int>(preparedCount);
+    if (!nullToAbsent || lastPreparedAt != null) {
+      map['last_prepared_at'] = Variable<DateTime>(lastPreparedAt);
+    }
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    return map;
+  }
+
+  MyRecipeRowsCompanion toCompanion(bool nullToAbsent) {
+    return MyRecipeRowsCompanion(
+      id: Value(id),
+      snapshot: Value(snapshot),
+      isFavorite: Value(isFavorite),
+      preparedCount: Value(preparedCount),
+      lastPreparedAt: lastPreparedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastPreparedAt),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory MyRecipeRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return MyRecipeRow(
+      id: serializer.fromJson<String>(json['id']),
+      snapshot: serializer.fromJson<String>(json['snapshot']),
+      isFavorite: serializer.fromJson<bool>(json['isFavorite']),
+      preparedCount: serializer.fromJson<int>(json['preparedCount']),
+      lastPreparedAt: serializer.fromJson<DateTime?>(json['lastPreparedAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'snapshot': serializer.toJson<String>(snapshot),
+      'isFavorite': serializer.toJson<bool>(isFavorite),
+      'preparedCount': serializer.toJson<int>(preparedCount),
+      'lastPreparedAt': serializer.toJson<DateTime?>(lastPreparedAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+    };
+  }
+
+  MyRecipeRow copyWith({
+    String? id,
+    String? snapshot,
+    bool? isFavorite,
+    int? preparedCount,
+    Value<DateTime?> lastPreparedAt = const Value.absent(),
+    DateTime? updatedAt,
+  }) => MyRecipeRow(
+    id: id ?? this.id,
+    snapshot: snapshot ?? this.snapshot,
+    isFavorite: isFavorite ?? this.isFavorite,
+    preparedCount: preparedCount ?? this.preparedCount,
+    lastPreparedAt: lastPreparedAt.present
+        ? lastPreparedAt.value
+        : this.lastPreparedAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  MyRecipeRow copyWithCompanion(MyRecipeRowsCompanion data) {
+    return MyRecipeRow(
+      id: data.id.present ? data.id.value : this.id,
+      snapshot: data.snapshot.present ? data.snapshot.value : this.snapshot,
+      isFavorite: data.isFavorite.present
+          ? data.isFavorite.value
+          : this.isFavorite,
+      preparedCount: data.preparedCount.present
+          ? data.preparedCount.value
+          : this.preparedCount,
+      lastPreparedAt: data.lastPreparedAt.present
+          ? data.lastPreparedAt.value
+          : this.lastPreparedAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MyRecipeRow(')
+          ..write('id: $id, ')
+          ..write('snapshot: $snapshot, ')
+          ..write('isFavorite: $isFavorite, ')
+          ..write('preparedCount: $preparedCount, ')
+          ..write('lastPreparedAt: $lastPreparedAt, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    snapshot,
+    isFavorite,
+    preparedCount,
+    lastPreparedAt,
+    updatedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is MyRecipeRow &&
+          other.id == this.id &&
+          other.snapshot == this.snapshot &&
+          other.isFavorite == this.isFavorite &&
+          other.preparedCount == this.preparedCount &&
+          other.lastPreparedAt == this.lastPreparedAt &&
+          other.updatedAt == this.updatedAt);
+}
+
+class MyRecipeRowsCompanion extends UpdateCompanion<MyRecipeRow> {
+  final Value<String> id;
+  final Value<String> snapshot;
+  final Value<bool> isFavorite;
+  final Value<int> preparedCount;
+  final Value<DateTime?> lastPreparedAt;
+  final Value<DateTime> updatedAt;
+  final Value<int> rowid;
+  const MyRecipeRowsCompanion({
+    this.id = const Value.absent(),
+    this.snapshot = const Value.absent(),
+    this.isFavorite = const Value.absent(),
+    this.preparedCount = const Value.absent(),
+    this.lastPreparedAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  MyRecipeRowsCompanion.insert({
+    required String id,
+    required String snapshot,
+    this.isFavorite = const Value.absent(),
+    this.preparedCount = const Value.absent(),
+    this.lastPreparedAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       snapshot = Value(snapshot);
+  static Insertable<MyRecipeRow> custom({
+    Expression<String>? id,
+    Expression<String>? snapshot,
+    Expression<bool>? isFavorite,
+    Expression<int>? preparedCount,
+    Expression<DateTime>? lastPreparedAt,
+    Expression<DateTime>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (snapshot != null) 'snapshot': snapshot,
+      if (isFavorite != null) 'is_favorite': isFavorite,
+      if (preparedCount != null) 'prepared_count': preparedCount,
+      if (lastPreparedAt != null) 'last_prepared_at': lastPreparedAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  MyRecipeRowsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? snapshot,
+    Value<bool>? isFavorite,
+    Value<int>? preparedCount,
+    Value<DateTime?>? lastPreparedAt,
+    Value<DateTime>? updatedAt,
+    Value<int>? rowid,
+  }) {
+    return MyRecipeRowsCompanion(
+      id: id ?? this.id,
+      snapshot: snapshot ?? this.snapshot,
+      isFavorite: isFavorite ?? this.isFavorite,
+      preparedCount: preparedCount ?? this.preparedCount,
+      lastPreparedAt: lastPreparedAt ?? this.lastPreparedAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (snapshot.present) {
+      map['snapshot'] = Variable<String>(snapshot.value);
+    }
+    if (isFavorite.present) {
+      map['is_favorite'] = Variable<bool>(isFavorite.value);
+    }
+    if (preparedCount.present) {
+      map['prepared_count'] = Variable<int>(preparedCount.value);
+    }
+    if (lastPreparedAt.present) {
+      map['last_prepared_at'] = Variable<DateTime>(lastPreparedAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MyRecipeRowsCompanion(')
+          ..write('id: $id, ')
+          ..write('snapshot: $snapshot, ')
+          ..write('isFavorite: $isFavorite, ')
+          ..write('preparedCount: $preparedCount, ')
+          ..write('lastPreparedAt: $lastPreparedAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -725,6 +1154,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $ShoppingItemRowsTable shoppingItemRows = $ShoppingItemRowsTable(
     this,
   );
+  late final $MyRecipeRowsTable myRecipeRows = $MyRecipeRowsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -732,6 +1162,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   List<DatabaseSchemaEntity> get allSchemaEntities => [
     favoriteRows,
     shoppingItemRows,
+    myRecipeRows,
   ];
 }
 
@@ -1161,6 +1592,240 @@ typedef $$ShoppingItemRowsTableProcessedTableManager =
       ShoppingItemRow,
       PrefetchHooks Function()
     >;
+typedef $$MyRecipeRowsTableCreateCompanionBuilder =
+    MyRecipeRowsCompanion Function({
+      required String id,
+      required String snapshot,
+      Value<bool> isFavorite,
+      Value<int> preparedCount,
+      Value<DateTime?> lastPreparedAt,
+      Value<DateTime> updatedAt,
+      Value<int> rowid,
+    });
+typedef $$MyRecipeRowsTableUpdateCompanionBuilder =
+    MyRecipeRowsCompanion Function({
+      Value<String> id,
+      Value<String> snapshot,
+      Value<bool> isFavorite,
+      Value<int> preparedCount,
+      Value<DateTime?> lastPreparedAt,
+      Value<DateTime> updatedAt,
+      Value<int> rowid,
+    });
+
+class $$MyRecipeRowsTableFilterComposer
+    extends Composer<_$AppDatabase, $MyRecipeRowsTable> {
+  $$MyRecipeRowsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get snapshot => $composableBuilder(
+    column: $table.snapshot,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isFavorite => $composableBuilder(
+    column: $table.isFavorite,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get preparedCount => $composableBuilder(
+    column: $table.preparedCount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get lastPreparedAt => $composableBuilder(
+    column: $table.lastPreparedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$MyRecipeRowsTableOrderingComposer
+    extends Composer<_$AppDatabase, $MyRecipeRowsTable> {
+  $$MyRecipeRowsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get snapshot => $composableBuilder(
+    column: $table.snapshot,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get isFavorite => $composableBuilder(
+    column: $table.isFavorite,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get preparedCount => $composableBuilder(
+    column: $table.preparedCount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get lastPreparedAt => $composableBuilder(
+    column: $table.lastPreparedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$MyRecipeRowsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $MyRecipeRowsTable> {
+  $$MyRecipeRowsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get snapshot =>
+      $composableBuilder(column: $table.snapshot, builder: (column) => column);
+
+  GeneratedColumn<bool> get isFavorite => $composableBuilder(
+    column: $table.isFavorite,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get preparedCount => $composableBuilder(
+    column: $table.preparedCount,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get lastPreparedAt => $composableBuilder(
+    column: $table.lastPreparedAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+}
+
+class $$MyRecipeRowsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $MyRecipeRowsTable,
+          MyRecipeRow,
+          $$MyRecipeRowsTableFilterComposer,
+          $$MyRecipeRowsTableOrderingComposer,
+          $$MyRecipeRowsTableAnnotationComposer,
+          $$MyRecipeRowsTableCreateCompanionBuilder,
+          $$MyRecipeRowsTableUpdateCompanionBuilder,
+          (
+            MyRecipeRow,
+            BaseReferences<_$AppDatabase, $MyRecipeRowsTable, MyRecipeRow>,
+          ),
+          MyRecipeRow,
+          PrefetchHooks Function()
+        > {
+  $$MyRecipeRowsTableTableManager(_$AppDatabase db, $MyRecipeRowsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$MyRecipeRowsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$MyRecipeRowsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$MyRecipeRowsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> snapshot = const Value.absent(),
+                Value<bool> isFavorite = const Value.absent(),
+                Value<int> preparedCount = const Value.absent(),
+                Value<DateTime?> lastPreparedAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => MyRecipeRowsCompanion(
+                id: id,
+                snapshot: snapshot,
+                isFavorite: isFavorite,
+                preparedCount: preparedCount,
+                lastPreparedAt: lastPreparedAt,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String snapshot,
+                Value<bool> isFavorite = const Value.absent(),
+                Value<int> preparedCount = const Value.absent(),
+                Value<DateTime?> lastPreparedAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => MyRecipeRowsCompanion.insert(
+                id: id,
+                snapshot: snapshot,
+                isFavorite: isFavorite,
+                preparedCount: preparedCount,
+                lastPreparedAt: lastPreparedAt,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$MyRecipeRowsTable, MyRecipeRow>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $MyRecipeRowsTable,
+                    MyRecipeRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$MyRecipeRowsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $MyRecipeRowsTable,
+      MyRecipeRow,
+      $$MyRecipeRowsTableFilterComposer,
+      $$MyRecipeRowsTableOrderingComposer,
+      $$MyRecipeRowsTableAnnotationComposer,
+      $$MyRecipeRowsTableCreateCompanionBuilder,
+      $$MyRecipeRowsTableUpdateCompanionBuilder,
+      (
+        MyRecipeRow,
+        BaseReferences<_$AppDatabase, $MyRecipeRowsTable, MyRecipeRow>,
+      ),
+      MyRecipeRow,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -1169,4 +1834,6 @@ class $AppDatabaseManager {
       $$FavoriteRowsTableTableManager(_db, _db.favoriteRows);
   $$ShoppingItemRowsTableTableManager get shoppingItemRows =>
       $$ShoppingItemRowsTableTableManager(_db, _db.shoppingItemRows);
+  $$MyRecipeRowsTableTableManager get myRecipeRows =>
+      $$MyRecipeRowsTableTableManager(_db, _db.myRecipeRows);
 }

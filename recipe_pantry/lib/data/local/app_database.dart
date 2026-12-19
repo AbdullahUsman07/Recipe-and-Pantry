@@ -28,14 +28,27 @@ class ShoppingItemRows extends Table {
   Set<Column> get primaryKey => {id};
 }
 
-@DriftDatabase(tables: [FavoriteRows, ShoppingItemRows])
+@DataClassName('MyRecipeRow')
+class MyRecipeRows extends Table {
+  TextColumn get id => text()();
+  TextColumn get snapshot => text()();
+  BoolColumn get isFavorite => boolean().withDefault(const Constant(false))();
+  IntColumn get preparedCount => integer().withDefault(const Constant(0))();
+  DateTimeColumn get lastPreparedAt => dateTime().nullable()();
+  DateTimeColumn get updatedAt => dateTime().withDefault(currentDateAndTime)();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+@DriftDatabase(tables: [FavoriteRows, ShoppingItemRows, MyRecipeRows])
 class AppDatabase extends _$AppDatabase {
   AppDatabase() : super(_openConnection());
 
   AppDatabase.forTesting(super.e);
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -53,6 +66,11 @@ class AppDatabase extends _$AppDatabase {
             );
           }
         },
+        onUpgrade: (m, from, to) async {
+          if (from < 2) {
+            await m.createTable(myRecipeRows);
+          }
+        },
       );
 }
 
@@ -63,4 +81,3 @@ QueryExecutor _openConnection() => driftDatabase(
         driftWorker: Uri.parse('drift_worker.js'),
       ),
     );
-    
