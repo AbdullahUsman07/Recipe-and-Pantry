@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../data/app_providers.dart';
@@ -18,8 +19,8 @@ class AddItemScreen extends ConsumerStatefulWidget {
 class _AddItemScreenState extends ConsumerState<AddItemScreen> {
   final _formKey = GlobalKey<FormState>();
   final _nameController = TextEditingController();
+  final _quantityController = TextEditingController(text: '1');
   late final TextEditingController _expiryController;
-  int _quantity = 1;
   String _unit = 'pcs';
   String _selectedZone = 'Fridge';
   bool _noExpiry = false;
@@ -28,6 +29,20 @@ class _AddItemScreenState extends ConsumerState<AddItemScreen> {
 
   static const _zones = ['Fridge', 'Freezer', 'Pantry', 'Spices'];
   static const _units = ['pcs', 'g', 'kg', 'L', 'ml'];
+
+  String _formatQuantity(double qty) =>
+      qty == qty.truncateToDouble() ? qty.toInt().toString() : qty.toString();
+
+  double? get _parsedQuantity => double.tryParse(_quantityController.text.trim());
+
+  void _stepQuantity(int delta) {
+    final current = _parsedQuantity ?? 1;
+    final next = current + delta;
+    if (next <= 0) return;
+    setState(() {
+      _quantityController.text = _formatQuantity(next);
+    });
+  }
 
   DateTime _today() {
     final now = DateTime.now();
@@ -120,7 +135,10 @@ class _AddItemScreenState extends ConsumerState<AddItemScreen> {
         }
         final parts = existing.quantity.split(' ');
         if (parts.length == 2) {
-          _quantity = int.tryParse(parts[0]) ?? 1;
+          final parsedQty = double.tryParse(parts[0]);
+          if (parsedQty != null && parsedQty > 0) {
+            _quantityController.text = _formatQuantity(parsedQty);
+          }
           if (_units.contains(parts[1])) _unit = parts[1];
         }
       }
@@ -130,6 +148,7 @@ class _AddItemScreenState extends ConsumerState<AddItemScreen> {
   @override
   void dispose() {
     _nameController.dispose();
+    _quantityController.dispose();
     _expiryController.dispose();
     super.dispose();
   }
@@ -148,7 +167,8 @@ class _AddItemScreenState extends ConsumerState<AddItemScreen> {
     setState(() => _saving = true);
 
     final name = _nameController.text.trim();
-    final quantityStr = '$_quantity $_unit';
+    final qtyValue = _parsedQuantity ?? 1;
+    final quantityStr = '${_formatQuantity(qtyValue)} $_unit';
     final expiryLabel = _noExpiry || expiryText.isEmpty
         ? 'No expiry date'
         : 'Expires on $expiryText';
@@ -239,26 +259,49 @@ class _AddItemScreenState extends ConsumerState<AddItemScreen> {
             const SizedBox(height: 16),
             const SectionTitle(title: 'QUANTITY & UNIT'),
             Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 IconButton.outlined(
-                  onPressed: _quantity > 1 ? () => setState(() => _quantity--) : null,
+                  onPressed: (_parsedQuantity ?? 1) > 1
+                      ? () => _stepQuantity(-1)
+                      : null,
                   icon: const Icon(Icons.remove),
                 ),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: Text(
-                    '$_quantity',
-                    style: Theme.of(context).textTheme.titleLarge,
+                const SizedBox(width: 8),
+                SizedBox(
+                  width: 84,
+                  child: TextFormField(
+                    controller: _quantityController,
+                    textAlign: TextAlign.center,
+                    keyboardType:
+                        const TextInputType.numberWithOptions(decimal: true),
+                    inputFormatters: [
+                      FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d*$')),
+                    ],
+                    decoration: const InputDecoration(
+                      labelText: 'Qty',
+                      contentPadding:
+                          EdgeInsets.symmetric(horizontal: 8, vertical: 12),
+                    ),
+                    onChanged: (_) => setState(() {}),
+                    validator: (v) {
+                      final parsed = double.tryParse((v ?? '').trim());
+                      if (parsed == null || parsed <= 0) {
+                        return '> 0';
+                      }
+                      return null;
+                    },
                   ),
                 ),
+                const SizedBox(width: 8),
                 IconButton.outlined(
-                  onPressed: () => setState(() => _quantity++),
+                  onPressed: () => _stepQuantity(1),
                   icon: const Icon(Icons.add),
                 ),
-                const SizedBox(width: 16),
+                const SizedBox(width: 12),
                 Expanded(
                   child: DropdownButtonFormField<String>(
-                    value: _unit,
+                    initialValue: _unit,
                     decoration: const InputDecoration(labelText: 'Unit'),
                     items: _units
                         .map((u) => DropdownMenuItem(value: u, child: Text(u)))
