@@ -197,6 +197,7 @@ class TheMealDbRecipesRepository implements RecipesRepository {
 
     final inPantry = <String>[];
     final missing = <(String name, String qty)>[];
+    final ingredients = <(String name, String qty)>[];
 
     for (int i = 1; i <= 20; i++) {
       final rawIng = meal['strIngredient$i']?.toString().trim() ?? '';
@@ -206,6 +207,7 @@ class TheMealDbRecipesRepository implements RecipesRepository {
       final qty = (rawMeasure.isEmpty || rawMeasure.toLowerCase() == 'null')
           ? 'to taste'
           : rawMeasure;
+      ingredients.add((rawIng, qty));
 
       final ingLower = rawIng.toLowerCase();
       final isOwned = pantryNames.any(
@@ -241,6 +243,7 @@ class TheMealDbRecipesRepository implements RecipesRepository {
       usesSummary: usesSummary,
       inPantryIngredients: inPantry,
       missingIngredients: missing,
+      ingredients: ingredients,
       instructions: meal['strInstructions']?.toString().trim() ??
           'No instructions provided.',
       imageUrl: meal['strMealThumb']?.toString(),

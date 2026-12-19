@@ -3,6 +3,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../sample_data.dart';
 import '../pantry_batch_utils.dart';
+import '../recipe_deduction.dart';
 import 'pantry_repository.dart';
 
 class FirestorePantryRepository implements PantryRepository {
@@ -27,10 +28,13 @@ class FirestorePantryRepository implements PantryRepository {
   }
 
   PantryItem _docToItem(QueryDocumentSnapshot<Map<String, dynamic>> doc) {
-    final m = doc.data();
+    return _mapToItem(doc.id, doc.data());
+  }
+
+  PantryItem _mapToItem(String id, Map<String, dynamic> m) {
     final rawBatches = m['batches'];
     return PantryItem(
-      id: doc.id,
+      id: id,
       name: m['name'] as String? ?? '',
       quantity: m['quantity'] as String? ?? '1 pcs',
       zone: m['zone'] as String? ?? 'Pantry',
@@ -44,6 +48,17 @@ class FirestorePantryRepository implements PantryRepository {
               .toList()
           : const [],
     );
+  }
+
+  DateTime? _latestExpiry(List<PantryBatch> batches) {
+    DateTime? latest;
+    for (final batch in batches) {
+      final expiresAt = batch.expiresAt;
+      if (expiresAt != null && (latest == null || expiresAt.isAfter(latest))) {
+        latest = expiresAt;
+      }
+    }
+    return latest;
   }
 
   Map<String, dynamic> _pantryFields(PantryItem item) => {
@@ -184,14 +199,7 @@ class FirestorePantryRepository implements PantryRepository {
       final batches = existing == null
           ? [incomingBatch]
           : [...batchesFor(existing), incomingBatch];
-      // final firstExpiry = batches
-      //     .where((batch) => batch.expiresAt != null)
-      //     .map((batch) => batch.expiresAt!)
-      //     .fold<DateTime?>(null, (soonest, date) {
-      //   if (soonest == null || date.isAfter(soonest)) return date;
-      //   return soonest;
-      // });
-      final latestExpiry = incomingBatch.expiresAt;
+      final latestExpiry = _latestExpiry(batches);
       final id = existing?.id ?? collection.doc().id;
       final updated = PantryItem(
         id: id,
@@ -224,5 +232,87 @@ class FirestorePantryRepository implements PantryRepository {
       }
       await _commitWrite(writeBatch.commit());
     }
+  }
+
+  @override
+  Future<Set<String>> deductFromPantry(
+    List<PantryDeduction> deductions,
+  ) async {
+    if (deductions.isEmpty) return const {};
+
+    final collection = _col;
+    final deductionsByItem = <String, List<PantryDeduction>>{};
+    for (final deduction in deductions) {
+      deductionsByItem
+          .putIfAbsent(deduction.itemId, () => [])
+          .add(deduction);
+    }
+
+    return _firestore.runTransaction<Set<String>>((transaction) async {
+      final references = {
+        for (final id in deductionsByItem.keys) id: collection.doc(id),
+      };
+      final snapshots = <String, DocumentSnapshot<Map<String, dynamic>>>{};
+      for (final entry in references.entries) {
+        snapshots[entry.key] = await transaction.get(entry.value);
+      }
+
+      final items = <String, PantryItem>{};
+      for (final entry in snapshots.entries) {
+        final snapshot = entry.value;
+        final data = snapshot.data();
+        if (!snapshot.exists || data == null) {
+          throw StateError('A pantry item changed before preparation. Refresh and try again.');
+        }
+        items[entry.key] = _mapToItem(entry.key, data);
+      }
+
+      for (final entry in deductionsByItem.entries) {
+        final item = items[entry.key]!;
+        var batches = batchesFor(item);
+        for (final deduction in entry.value) {
+          final available = availableAmountInUnit(
+            batches: batches,
+            unit: deduction.unit,
+            ingredientName: deduction.ingredientName,
+          );
+          if (deduction.amount > available + 0.000001) {
+            throw StateError(
+              'Not enough ${deduction.ingredientName} remains in the pantry. '
+              'Only ${formatDeductionAmount(available, deduction.unit)} is available.',
+            );
+          }
+          batches = deductFifoBatches(
+            batches: batches,
+            amount: deduction.amount,
+            unit: deduction.unit,
+            ingredientName: deduction.ingredientName,
+          );
+        }
+        final latestExpiry = _latestExpiry(batches);
+        items[entry.key] = item.copyWith(
+          quantity: totalBatchQuantity(batches),
+          expiryLabel: expiryLabelFor(latestExpiry),
+          status: freshnessStatusFor(latestExpiry),
+          batches: batches,
+        );
+      }
+
+      final depletedIds = <String>{};
+      for (final entry in items.entries) {
+        final reference = references[entry.key]!;
+        if (entry.value.batches.isEmpty) {
+          transaction.delete(reference);
+          depletedIds.add(entry.key);
+        } else {
+          transaction.set(
+            reference,
+            _pantryFields(entry.value),
+            SetOptions(merge: true),
+          );
+        }
+      }
+      return depletedIds;
+    });
   }
 }

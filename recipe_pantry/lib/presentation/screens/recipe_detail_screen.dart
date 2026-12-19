@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../app/spacing.dart';
 import '../../data/app_providers.dart';
+import '../../data/recipe_deduction.dart';
+import '../../data/sample_data.dart';
 import '../widgets/primary_button.dart';
 import '../widgets/screen_body.dart';
 import '../widgets/shared_components.dart';
@@ -12,9 +14,71 @@ class RecipeDetailScreen extends ConsumerWidget {
 
   const RecipeDetailScreen({super.key, required this.recipeId});
 
+  List<(String name, String qty)> _ingredientsFor(RecipeItem recipe) {
+    if (recipe.ingredients.isNotEmpty) return recipe.ingredients;
+    return [
+      ...recipe.inPantryIngredients.map((name) => (name, 'to taste')),
+      ...recipe.missingIngredients,
+    ];
+  }
+
+  Future<void> _prepareRecipe(
+    BuildContext context,
+    WidgetRef ref,
+    RecipeItem recipe,
+    List<PantryItem> pantryItems,
+  ) async {
+    final candidates = buildDeductionCandidates(
+      ingredients: _ingredientsFor(recipe),
+      pantryItems: pantryItems,
+    );
+    final deductions = await showDialog<List<PantryDeduction>>(
+      context: context,
+      builder: (context) => _DeductionPreviewDialog(candidates: candidates),
+    );
+    if (deductions == null || !context.mounted) return;
+    if (deductions.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('No pantry quantities were selected.')),
+      );
+      return;
+    }
+
+    final Set<String> depletedIds;
+    try {
+      depletedIds =
+          await ref.read(pantryRepositoryProvider).deductFromPantry(deductions);
+    } catch (e) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not prepare recipe: $e')),
+      );
+      return;
+    }
+
+    try {
+      for (final itemId in depletedIds) {
+        await ref.read(favoritesRepositoryProvider).removeFavorite(itemId);
+      }
+    } catch (e) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Pantry updated, but a depleted favorite could not be removed: $e'),
+        ),
+      );
+      return;
+    }
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Pantry updated. Ready to prepare!')),
+    );
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final recipeAsync = ref.watch(recipeDetailProvider(recipeId));
+    final pantryItems = ref.watch(pantryProvider).value ?? const <PantryItem>[];
     final scheme = Theme.of(context).colorScheme;
 
     return Scaffold(
@@ -180,6 +244,13 @@ class RecipeDetailScreen extends ConsumerWidget {
                     },
                   ),
                 ],
+                const SizedBox(height: Gap.s),
+                PrimaryButton(
+                  label: 'Prepare It',
+                  icon: Icons.restaurant,
+                  onPressed: () =>
+                      _prepareRecipe(context, ref, recipe, pantryItems),
+                ),
                 const SizedBox(height: Gap.l),
                 const SectionTitle(title: 'INSTRUCTIONS'),
                 Text(
@@ -197,4 +268,153 @@ class RecipeDetailScreen extends ConsumerWidget {
       ),
     );
   }
+}
+
+class _DeductionPreviewDialog extends StatefulWidget {
+  final List<DeductionCandidate> candidates;
+
+  const _DeductionPreviewDialog({required this.candidates});
+
+  @override
+  State<_DeductionPreviewDialog> createState() =>
+      _DeductionPreviewDialogState();
+}
+
+class _DeductionPreviewDialogState extends State<_DeductionPreviewDialog> {
+  final _formKey = GlobalKey<FormState>();
+  late final List<_DeductionDraft> _drafts;
+
+  @override
+  void initState() {
+    super.initState();
+    _drafts = widget.candidates.map(_DeductionDraft.new).toList();
+  }
+
+  @override
+  void dispose() {
+    for (final draft in _drafts) {
+      draft.amountController.dispose();
+    }
+    super.dispose();
+  }
+
+  void _confirm() {
+    if (!_formKey.currentState!.validate()) return;
+    Navigator.of(context).pop(
+      _drafts
+          .where((draft) => draft.selected)
+          .map(
+            (draft) => PantryDeduction(
+              itemId: draft.candidate.pantryItem!.id,
+              ingredientName: draft.candidate.ingredientName,
+              amount: double.parse(draft.amountController.text.trim()),
+              unit: draft.candidate.pantryUnit!,
+            ),
+          )
+          .toList(),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Confirm deductions'),
+      content: SizedBox(
+        width: 560,
+        height: MediaQuery.sizeOf(context).height * 0.6,
+        child: Form(
+          key: _formKey,
+          child: ListView.separated(
+            itemCount: _drafts.length,
+            separatorBuilder: (_, _) => const SizedBox(height: Gap.s),
+            itemBuilder: (context, index) {
+              final draft = _drafts[index];
+              final candidate = draft.candidate;
+              final canDeduct = candidate.pantryItem != null &&
+                  candidate.pantryUnit != null &&
+                  candidate.availableAmount > 0;
+              return Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(Gap.s),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      CheckboxListTile(
+                        contentPadding: EdgeInsets.zero,
+                        value: draft.selected,
+                        onChanged: canDeduct
+                            ? (selected) => setState(
+                                  () => draft.selected = selected ?? false,
+                                )
+                            : null,
+                        title: Text(candidate.ingredientName),
+                        subtitle: Text(
+                          '${candidate.recipeMeasure} • ${candidate.details}',
+                        ),
+                      ),
+                      if (canDeduct)
+                        TextFormField(
+                          controller: draft.amountController,
+                          enabled: draft.selected,
+                          keyboardType: const TextInputType.numberWithOptions(
+                            decimal: true,
+                          ),
+                          decoration: InputDecoration(
+                            labelText:
+                                'Amount to deduct (${candidate.pantryUnit})',
+                            helperText:
+                                'Available: ${formatDeductionAmount(candidate.availableAmount, candidate.pantryUnit!)}',
+                          ),
+                          validator: (value) {
+                            if (!draft.selected) return null;
+                            final amount = double.tryParse(
+                              (value ?? '').trim(),
+                            );
+                            if (amount == null || amount <= 0) {
+                              return 'Enter an amount above 0 or skip this item';
+                            }
+                            if (amount > candidate.availableAmount) {
+                              return 'Only ${formatDeductionAmount(candidate.availableAmount, candidate.pantryUnit!)} is available';
+                            }
+                            return null;
+                          },
+                        ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Cancel'),
+        ),
+        FilledButton.icon(
+          onPressed: _confirm,
+          icon: const Icon(Icons.restaurant),
+          label: const Text('Prepare It'),
+        ),
+      ],
+    );
+  }
+}
+
+class _DeductionDraft {
+  final DeductionCandidate candidate;
+  final TextEditingController amountController;
+  bool selected;
+
+  _DeductionDraft(this.candidate)
+      : amountController = TextEditingController(
+          text: candidate.suggestedAmount == null
+              ? ''
+              : formatDeductionAmount(
+                  candidate.suggestedAmount!,
+                  candidate.pantryUnit!,
+                ).split(' ').first,
+        ),
+        selected = candidate.suggestedAmount != null;
 }

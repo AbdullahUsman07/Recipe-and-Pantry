@@ -1,4 +1,5 @@
 import '../sample_data.dart';
+import '../recipe_deduction.dart';
 
 enum PantrySyncState { synced, pending, offline }
 
@@ -19,6 +20,7 @@ abstract class PantryRepository {
   Future<void> remove(String id);
   Future<void> restore(PantryItem item);
   Future<void> addFromShopping(List<PantryRestock> restocks);
+  Future<Set<String>> deductFromPantry(List<PantryDeduction> deductions);
   Future<List<PantryItem>> getAllOnce();
   Future<void> mergeItems(List<PantryItem> items);
 }

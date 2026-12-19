@@ -17,6 +17,13 @@ class _Unit {
 const _knownUnits = <String, _Unit>{
   'g': _Unit('mass', 1),
   'kg': _Unit('mass', 1000),
+  'oz': _Unit('mass', 28.3495),
+  'ounce': _Unit('mass', 28.3495),
+  'ounces': _Unit('mass', 28.3495),
+  'lb': _Unit('mass', 453.592),
+  'lbs': _Unit('mass', 453.592),
+  'pound': _Unit('mass', 453.592),
+  'pounds': _Unit('mass', 453.592),
   'ml': _Unit('volume', 1),
   'l': _Unit('volume', 1000),
   'cup': _Unit('volume', 240),

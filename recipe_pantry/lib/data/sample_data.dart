@@ -77,6 +77,7 @@ class RecipeItem{
   final String usesSummary;
   final List<String> inPantryIngredients;
   final List<(String name, String qty)> missingIngredients;
+  final List<(String name, String qty)> ingredients;
   final String instructions;
   final String? imageUrl;
 
@@ -91,6 +92,7 @@ class RecipeItem{
     required this.usesSummary,
     required this.inPantryIngredients,
     required this.missingIngredients,
+    this.ingredients = const [],
     required this.instructions,
     this.imageUrl,
   });
