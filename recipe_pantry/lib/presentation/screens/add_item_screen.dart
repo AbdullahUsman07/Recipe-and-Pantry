@@ -18,6 +18,7 @@ class AddItemScreen extends ConsumerStatefulWidget {
 
 class _AddItemScreenState extends ConsumerState<AddItemScreen> {
   final _formKey = GlobalKey<FormState>();
+  final _quantityFieldKey = GlobalKey<FormFieldState<String>>();
   final _nameController = TextEditingController();
   final _quantityController = TextEditingController(text: '1');
   late final TextEditingController _expiryController;
@@ -29,6 +30,15 @@ class _AddItemScreenState extends ConsumerState<AddItemScreen> {
 
   static const _zones = ['Fridge', 'Freezer', 'Pantry', 'Spices'];
   static const _units = ['pcs', 'g', 'kg', 'L', 'ml'];
+  static const Map<String, double> _maxQuantityByUnit = {
+    'pcs': 10000,
+    'kg': 1000,
+    'L': 1000,
+    'g': 1000000,
+    'ml': 1000000,
+  };
+
+  double get _maxQuantity => _maxQuantityByUnit[_unit] ?? 1000;
 
   String _formatQuantity(double qty) =>
       qty == qty.truncateToDouble() ? qty.toInt().toString() : qty.toString();
@@ -38,7 +48,7 @@ class _AddItemScreenState extends ConsumerState<AddItemScreen> {
   void _stepQuantity(int delta) {
     final current = _parsedQuantity ?? 1;
     final next = current + delta;
-    if (next <= 0) return;
+    if (next <= 0 || (delta > 0 && next > _maxQuantity)) return;
     setState(() {
       _quantityController.text = _formatQuantity(next);
     });
@@ -86,6 +96,42 @@ class _AddItemScreenState extends ConsumerState<AddItemScreen> {
         ],
       ),
     );
+  }
+
+  Future<PantryItem?> _findDuplicateByName(String name) async {
+    final normalized = name.trim().toLowerCase();
+    final items = ref.read(pantryProvider).value ??
+        await ref.read(pantryRepositoryProvider).getAllOnce();
+    for (final item in items) {
+      if (item.id == _existingItem?.id) continue;
+      if (item.name.trim().toLowerCase() == normalized) {
+        return item;
+      }
+    }
+    return null;
+  }
+
+  Future<bool> _confirmUpdateExistingDialog(PantryItem existing) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Item already exists'),
+        content: Text(
+          '${existing.name} (${existing.quantity}, ${existing.zone}) already exists in your pantry. Do you want to update it?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('Update'),
+          ),
+        ],
+      ),
+    );
+    return confirmed ?? false;
   }
 
   Future<void> _pickExpiryDate() async {
@@ -164,9 +210,16 @@ class _AddItemScreenState extends ConsumerState<AddItemScreen> {
       }
     }
 
+    final name = _nameController.text.trim();
+    final duplicate = await _findDuplicateByName(name);
+    if (duplicate != null) {
+      if (!mounted) return;
+      final shouldUpdate = await _confirmUpdateExistingDialog(duplicate);
+      if (!shouldUpdate) return;
+    }
+
     setState(() => _saving = true);
 
-    final name = _nameController.text.trim();
     final qtyValue = _parsedQuantity ?? 1;
     final quantityStr = '${_formatQuantity(qtyValue)} $_unit';
     final expiryLabel = _noExpiry || expiryText.isEmpty
@@ -177,9 +230,10 @@ class _AddItemScreenState extends ConsumerState<AddItemScreen> {
 
     try {
       final repo = ref.read(pantryRepositoryProvider);
-      if (widget.itemId != null && _existingItem != null) {
+      final target = duplicate ?? _existingItem;
+      if (target != null) {
         await repo.update(
-          _existingItem!.copyWith(
+          target.copyWith(
             name: name,
             quantity: quantityStr,
             zone: _selectedZone,
@@ -187,6 +241,12 @@ class _AddItemScreenState extends ConsumerState<AddItemScreen> {
             status: status,
           ),
         );
+        if (duplicate != null && widget.itemId != null && _existingItem != null) {
+          await repo.remove(_existingItem!.id);
+          await ref
+              .read(favoritesRepositoryProvider)
+              .removeFavorite(_existingItem!.id);
+        }
       } else {
         await repo.add(
           name: name,
@@ -199,7 +259,9 @@ class _AddItemScreenState extends ConsumerState<AddItemScreen> {
 
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Saved')),
+        SnackBar(
+          content: Text(duplicate != null ? 'Updated existing item' : 'Saved'),
+        ),
       );
       context.pop();
     } catch (e) {
@@ -269,17 +331,22 @@ class _AddItemScreenState extends ConsumerState<AddItemScreen> {
                 ),
                 const SizedBox(width: 8),
                 SizedBox(
-                  width: 84,
+                  width: 96,
                   child: TextFormField(
+                    key: _quantityFieldKey,
                     controller: _quantityController,
                     textAlign: TextAlign.center,
+                    autovalidateMode: AutovalidateMode.onUserInteraction,
                     keyboardType:
                         const TextInputType.numberWithOptions(decimal: true),
                     inputFormatters: [
-                      FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d*$')),
+                      FilteringTextInputFormatter.allow(
+                        RegExp(r'^\d{0,5}(\.\d{0,2})?$'),
+                      ),
                     ],
                     decoration: const InputDecoration(
                       labelText: 'Qty',
+                      errorMaxLines: 2,
                       contentPadding:
                           EdgeInsets.symmetric(horizontal: 8, vertical: 12),
                     ),
@@ -289,13 +356,18 @@ class _AddItemScreenState extends ConsumerState<AddItemScreen> {
                       if (parsed == null || parsed <= 0) {
                         return '> 0';
                       }
+                      if (parsed > _maxQuantity) {
+                        return 'Max ${_formatQuantity(_maxQuantity)}';
+                      }
                       return null;
                     },
                   ),
                 ),
                 const SizedBox(width: 8),
                 IconButton.outlined(
-                  onPressed: () => _stepQuantity(1),
+                  onPressed: (_parsedQuantity ?? 1) < _maxQuantity
+                      ? () => _stepQuantity(1)
+                      : null,
                   icon: const Icon(Icons.add),
                 ),
                 const SizedBox(width: 12),
@@ -307,7 +379,9 @@ class _AddItemScreenState extends ConsumerState<AddItemScreen> {
                         .map((u) => DropdownMenuItem(value: u, child: Text(u)))
                         .toList(),
                     onChanged: (val) {
-                      if (val != null) setState(() => _unit = val);
+                      if (val == null) return;
+                      setState(() => _unit = val);
+                      _quantityFieldKey.currentState?.validate();
                     },
                   ),
                 ),
