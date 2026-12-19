@@ -239,6 +239,12 @@ class _AddItemScreenState extends ConsumerState<AddItemScreen> {
             zone: _selectedZone,
             expiryLabel: expiryLabel,
             status: status,
+            batches: [
+              PantryBatch(
+                quantity: quantityStr,
+                expiresAt: _noExpiry ? null : _parseDate(expiryText),
+              ),
+            ],
           ),
         );
         if (duplicate != null && widget.itemId != null && _existingItem != null) {

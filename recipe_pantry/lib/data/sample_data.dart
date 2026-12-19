@@ -1,6 +1,26 @@
 
 enum FreshnessStatus { expired, expiringSoon, fresh, noExpiry }
 
+class PantryBatch {
+  final String quantity;
+  final DateTime? expiresAt;
+
+  const PantryBatch({required this.quantity, this.expiresAt});
+
+  Map<String, dynamic> toMap() => {
+        'quantity': quantity,
+        'expiresAt': expiresAt?.toIso8601String(),
+      };
+
+  factory PantryBatch.fromMap(Map<String, dynamic> map) {
+    final expiresAt = map['expiresAt'];
+    return PantryBatch(
+      quantity: map['quantity'] as String? ?? '',
+      expiresAt: expiresAt is String ? DateTime.tryParse(expiresAt) : null,
+    );
+  }
+}
+
 class PantryItem{
   final String id;
   final String name;
@@ -9,6 +29,7 @@ class PantryItem{
   final String expiryLabel;
   final FreshnessStatus status;
   final bool isFavorite;
+  final List<PantryBatch> batches;
 
   const PantryItem({
     required this.id,
@@ -17,7 +38,8 @@ class PantryItem{
     required this.zone,
     required this.expiryLabel,
     required this.status,
-    this.isFavorite = false
+    this.isFavorite = false,
+    this.batches = const [],
   });
 
 
@@ -29,6 +51,7 @@ class PantryItem{
     String? expiryLabel,
     FreshnessStatus? status,
     bool? isFavorite,
+    List<PantryBatch>? batches,
   }) {
     return PantryItem(
       id: id ?? this.id,
@@ -38,6 +61,7 @@ class PantryItem{
       expiryLabel: expiryLabel ?? this.expiryLabel,
       status: status ?? this.status,
       isFavorite: isFavorite ?? this.isFavorite,
+      batches: batches ?? this.batches,
     );
   }
 }
@@ -102,6 +126,18 @@ class ShoppingItem{
       checked: checked ?? this.checked,
     );
   }
+}
+
+class PantryRestock {
+  final ShoppingItem item;
+  final String zone;
+  final DateTime? expiresAt;
+
+  const PantryRestock({
+    required this.item,
+    required this.zone,
+    required this.expiresAt,
+  });
 }
 
 class AppSettings {

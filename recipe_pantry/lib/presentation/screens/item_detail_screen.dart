@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../data/app_providers.dart';
+import '../../data/pantry_batch_utils.dart';
 import '../../data/sample_data.dart';
 import '../widgets/primary_button.dart';
 import '../widgets/shared_components.dart';
@@ -115,12 +116,19 @@ class ItemDetailScreen extends ConsumerWidget {
                       style: Theme.of(context).textTheme.titleMedium,
                     ),
                   ),
+                  if (item.batches.length > 1)
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: const Icon(Icons.inventory_2_outlined),
+                      title: const Text('Stock batches'),
+                      subtitle: Text(formatBatchSummary(item)),
+                    ),
                   ListTile(
                     contentPadding: EdgeInsets.zero,
                     leading: const Icon(Icons.schedule),
-                    title: const Text('Freshness'),
+                    title: const Text('Latest batch freshness'),
                     trailing: Text(
-                      item.expiryLabel,
+                      latestBatchExpiryLabel(item),
                       style: Theme.of(context).textTheme.bodyMedium,
                     ),
                   ),

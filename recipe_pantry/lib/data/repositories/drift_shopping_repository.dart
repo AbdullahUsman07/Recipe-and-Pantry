@@ -68,9 +68,35 @@ class DriftShoppingRepository implements ShoppingRepository {
   }
 
   @override
+  Future<void> update(ShoppingItem item) =>
+      (_db.update(_db.shoppingItemRows)..where((t) => t.id.equals(item.id)))
+          .write(
+        ShoppingItemRowsCompanion(
+          name: Value(item.name),
+          quantity: Value(item.quantity),
+        ),
+      );
+
+  @override
   Future<void> toggle(ShoppingItem item) =>
       (_db.update(_db.shoppingItemRows)..where((t) => t.id.equals(item.id)))
           .write(ShoppingItemRowsCompanion(checked: Value(!item.checked)));
+
+  @override
+  Future<void> remove(String id) =>
+      (_db.delete(_db.shoppingItemRows)..where((t) => t.id.equals(id))).go();
+
+  @override
+  Future<void> restore(ShoppingItem item) =>
+      _db.into(_db.shoppingItemRows).insertOnConflictUpdate(
+        ShoppingItemRowsCompanion.insert(
+          id: item.id,
+          name: item.name,
+          quantity: Value(item.quantity),
+          fromRecipe: Value(item.fromRecipe),
+          checked: Value(item.checked),
+        ),
+      );
 
   @override
   Future<void> removeChecked() => (_db.delete(_db.shoppingItemRows)

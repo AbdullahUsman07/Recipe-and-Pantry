@@ -5,6 +5,7 @@ import 'package:recipe_pantry/data/repositories/pantry_repository.dart';
 import '../../app/spacing.dart';
 import '../../data/app_providers.dart';
 import '../../data/sample_data.dart';
+import '../../data/pantry_batch_utils.dart';
 import '../widgets/app_card.dart';
 import '../widgets/primary_button.dart';
 import '../widgets/screen_body.dart';
@@ -98,7 +99,8 @@ class HomeScreen extends ConsumerWidget {
                         final isExpired = item.status == FreshnessStatus.expired;
                         return AppCard(
                           title: item.isFavorite ? '★ ${item.name}' : item.name,
-                          subtitle: '${item.quantity} • ${item.zone}',
+                          subtitle:
+                              '${item.batches.length > 1 ? formatBatchSummary(item) : item.quantity} • ${item.zone}',
                           icon: isExpired ? Icons.error_outline : Icons.schedule,
                           iconColor: isExpired ? scheme.error : scheme.tertiary,
                           trailing: Chip(

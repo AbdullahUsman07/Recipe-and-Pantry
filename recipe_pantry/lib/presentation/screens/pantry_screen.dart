@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:recipe_pantry/data/app_providers.dart';
 import '../../app/spacing.dart';
 import '../../data/sample_data.dart';
+import '../../data/pantry_batch_utils.dart';
 import '../widgets/primary_button.dart';
 import '../widgets/screen_body.dart';
 import '../widgets/shared_components.dart';
@@ -82,8 +83,10 @@ class _PantryScreenState extends ConsumerState<PantryScreen> {
             style: const TextStyle(fontWeight: FontWeight.w600),
           ),
           subtitle: Text(
-            item.expiryLabel,
-            maxLines: 1,
+            item.batches.length > 1
+                ? formatBatchSummary(item)
+                : item.expiryLabel,
+            maxLines: 2,
             overflow: TextOverflow.ellipsis,
           ),
           trailing: Chip(

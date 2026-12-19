@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../sample_data.dart';
+import '../pantry_batch_utils.dart';
 import 'pantry_repository.dart';
 
 class FirestorePantryRepository implements PantryRepository {
@@ -27,6 +28,7 @@ class FirestorePantryRepository implements PantryRepository {
 
   PantryItem _docToItem(QueryDocumentSnapshot<Map<String, dynamic>> doc) {
     final m = doc.data();
+    final rawBatches = m['batches'];
     return PantryItem(
       id: doc.id,
       name: m['name'] as String? ?? '',
@@ -34,15 +36,27 @@ class FirestorePantryRepository implements PantryRepository {
       zone: m['zone'] as String? ?? 'Pantry',
       expiryLabel: m['expiryLabel'] as String? ?? 'No expiry date',
       status: _parseStatus(m['status'] as String?),
+      batches: rawBatches is List
+          ? rawBatches
+              .whereType<Map>()
+              .map((batch) =>
+                  PantryBatch.fromMap(Map<String, dynamic>.from(batch)))
+              .toList()
+          : const [],
     );
   }
 
-  Map<String, dynamic> _itemToMap(PantryItem item) => {
+  Map<String, dynamic> _pantryFields(PantryItem item) => {
         'name': item.name,
         'quantity': item.quantity,
         'zone': item.zone,
         'expiryLabel': item.expiryLabel,
         'status': item.status.name,
+        'batches': item.batches.map((batch) => batch.toMap()).toList(),
+      };
+
+  Map<String, dynamic> _itemToMap(PantryItem item) => {
+        ..._pantryFields(item),
         'createdAt': FieldValue.serverTimestamp(),
       };
 
@@ -119,11 +133,7 @@ class FirestorePantryRepository implements PantryRepository {
     final collection = _col;
     return _commitWrite(
       collection.doc(item.id).update({
-        'name': item.name,
-        'quantity': item.quantity,
-        'zone': item.zone,
-        'expiryLabel': item.expiryLabel,
-        'status': item.status.name,
+        ..._pantryFields(item),
       }),
     );
   }
@@ -151,19 +161,68 @@ class FirestorePantryRepository implements PantryRepository {
   }
 
   @override
-  Future<void> addFromShopping(List<ShoppingItem> boughtItems) async {
-    final batch = _firestore.batch();
-    for (final s in boughtItems) {
-      final ref = _col.doc();
-      batch.set(ref, {
-        'name': s.name,
-        'quantity': s.quantity,
-        'zone': 'Pantry',
-        'expiryLabel': 'Expires in 7 days',
-        'status': FreshnessStatus.fresh.name,
-        'createdAt': FieldValue.serverTimestamp(),
-      });
+  Future<void> addFromShopping(List<PantryRestock> restocks) async {
+    if (restocks.isEmpty) return;
+
+    final collection = _col;
+    final existingItems = await getAllOnce();
+    final itemsByName = <String, PantryItem>{};
+    for (final item in existingItems) {
+      itemsByName.putIfAbsent(item.name.trim().toLowerCase(), () => item);
     }
-    await _commitWrite(batch.commit());
+    final updatedItems = <String, PantryItem>{};
+    final newItemIds = <String>{};
+
+    for (final restock in restocks) {
+      final name = restock.item.name.trim();
+      final key = name.toLowerCase();
+      final existing = itemsByName[key];
+      final incomingBatch = PantryBatch(
+        quantity: restock.item.quantity,
+        expiresAt: restock.expiresAt,
+      );
+      final batches = existing == null
+          ? [incomingBatch]
+          : [...batchesFor(existing), incomingBatch];
+      // final firstExpiry = batches
+      //     .where((batch) => batch.expiresAt != null)
+      //     .map((batch) => batch.expiresAt!)
+      //     .fold<DateTime?>(null, (soonest, date) {
+      //   if (soonest == null || date.isAfter(soonest)) return date;
+      //   return soonest;
+      // });
+      final latestExpiry = incomingBatch.expiresAt;
+      final id = existing?.id ?? collection.doc().id;
+      final updated = PantryItem(
+        id: id,
+        name: existing?.name ?? name,
+        quantity: totalBatchQuantity(batches),
+        zone: restock.zone,
+        expiryLabel: expiryLabelFor(latestExpiry),
+        status: freshnessStatusFor(latestExpiry),
+        isFavorite: existing?.isFavorite ?? false,
+        batches: batches,
+      );
+      itemsByName[key] = updated;
+      updatedItems[id] = updated;
+      if (existing == null) newItemIds.add(id);
+    }
+
+    const maxBatchSize = 450;
+    final items = updatedItems.values.toList();
+    for (var i = 0; i < items.length; i += maxBatchSize) {
+      final end =
+          (i + maxBatchSize < items.length) ? i + maxBatchSize : items.length;
+      final writeBatch = _firestore.batch();
+      for (final item in items.sublist(i, end)) {
+        final ref = collection.doc(item.id);
+        final fields = _pantryFields(item);
+        if (newItemIds.contains(item.id)) {
+          fields['createdAt'] = FieldValue.serverTimestamp();
+        }
+        writeBatch.set(ref, fields, SetOptions(merge: true));
+      }
+      await _commitWrite(writeBatch.commit());
+    }
   }
 }
