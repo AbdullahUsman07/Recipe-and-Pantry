@@ -9,8 +9,15 @@ import '../widgets/shared_components.dart';
 
 class AddItemScreen extends ConsumerStatefulWidget {
   final String? itemId;
+  final String? initialName;
+  final String? initialBarcode;
 
-  const AddItemScreen({super.key, this.itemId});
+  const AddItemScreen({
+    super.key,
+    this.itemId,
+    this.initialName,
+    this.initialBarcode,
+  });
 
   @override
   ConsumerState<AddItemScreen> createState() => _AddItemScreenState();
@@ -163,6 +170,7 @@ class _AddItemScreenState extends ConsumerState<AddItemScreen> {
   void initState() {
     super.initState();
     _expiryController = TextEditingController(text: _formatDate(_today()));
+    _nameController.text = widget.initialName ?? widget.initialBarcode ?? '';
     if (widget.itemId != null) {
       final items = ref.read(pantryProvider).value ?? [];
       final idx = items.indexWhere((i) => i.id == widget.itemId);
@@ -261,6 +269,23 @@ class _AddItemScreenState extends ConsumerState<AddItemScreen> {
           expiryLabel: expiryLabel,
           status: status,
         );
+      }
+
+      if (widget.initialBarcode != null) {
+        try {
+          await ref
+              .read(barcodeRepositoryProvider)
+              .cacheProductName(widget.initialBarcode!, name);
+        } catch (error) {
+          if (!mounted) return;
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Item saved, but barcode cache failed: $error'),
+            ),
+          );
+          context.pop();
+          return;
+        }
       }
 
       if (!mounted) return;

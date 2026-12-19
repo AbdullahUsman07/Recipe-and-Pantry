@@ -1147,6 +1147,278 @@ class MyRecipeRowsCompanion extends UpdateCompanion<MyRecipeRow> {
   }
 }
 
+class $BarcodeCacheRowsTable extends BarcodeCacheRows
+    with TableInfo<$BarcodeCacheRowsTable, BarcodeCacheRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $BarcodeCacheRowsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _barcodeMeta = const VerificationMeta(
+    'barcode',
+  );
+  @override
+  late final GeneratedColumn<String> barcode = GeneratedColumn<String>(
+    'barcode',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _productNameMeta = const VerificationMeta(
+    'productName',
+  );
+  @override
+  late final GeneratedColumn<String> productName = GeneratedColumn<String>(
+    'product_name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [barcode, productName, updatedAt];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'barcode_cache_rows';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<BarcodeCacheRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('barcode')) {
+      context.handle(
+        _barcodeMeta,
+        barcode.isAcceptableOrUnknown(data['barcode']!, _barcodeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_barcodeMeta);
+    }
+    if (data.containsKey('product_name')) {
+      context.handle(
+        _productNameMeta,
+        productName.isAcceptableOrUnknown(
+          data['product_name']!,
+          _productNameMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_productNameMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {barcode};
+  @override
+  BarcodeCacheRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return BarcodeCacheRow(
+      barcode: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}barcode'],
+      )!,
+      productName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}product_name'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $BarcodeCacheRowsTable createAlias(String alias) {
+    return $BarcodeCacheRowsTable(attachedDatabase, alias);
+  }
+}
+
+class BarcodeCacheRow extends DataClass implements Insertable<BarcodeCacheRow> {
+  final String barcode;
+  final String productName;
+  final DateTime updatedAt;
+  const BarcodeCacheRow({
+    required this.barcode,
+    required this.productName,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['barcode'] = Variable<String>(barcode);
+    map['product_name'] = Variable<String>(productName);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    return map;
+  }
+
+  BarcodeCacheRowsCompanion toCompanion(bool nullToAbsent) {
+    return BarcodeCacheRowsCompanion(
+      barcode: Value(barcode),
+      productName: Value(productName),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory BarcodeCacheRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return BarcodeCacheRow(
+      barcode: serializer.fromJson<String>(json['barcode']),
+      productName: serializer.fromJson<String>(json['productName']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'barcode': serializer.toJson<String>(barcode),
+      'productName': serializer.toJson<String>(productName),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+    };
+  }
+
+  BarcodeCacheRow copyWith({
+    String? barcode,
+    String? productName,
+    DateTime? updatedAt,
+  }) => BarcodeCacheRow(
+    barcode: barcode ?? this.barcode,
+    productName: productName ?? this.productName,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  BarcodeCacheRow copyWithCompanion(BarcodeCacheRowsCompanion data) {
+    return BarcodeCacheRow(
+      barcode: data.barcode.present ? data.barcode.value : this.barcode,
+      productName: data.productName.present
+          ? data.productName.value
+          : this.productName,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('BarcodeCacheRow(')
+          ..write('barcode: $barcode, ')
+          ..write('productName: $productName, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(barcode, productName, updatedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is BarcodeCacheRow &&
+          other.barcode == this.barcode &&
+          other.productName == this.productName &&
+          other.updatedAt == this.updatedAt);
+}
+
+class BarcodeCacheRowsCompanion extends UpdateCompanion<BarcodeCacheRow> {
+  final Value<String> barcode;
+  final Value<String> productName;
+  final Value<DateTime> updatedAt;
+  final Value<int> rowid;
+  const BarcodeCacheRowsCompanion({
+    this.barcode = const Value.absent(),
+    this.productName = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  BarcodeCacheRowsCompanion.insert({
+    required String barcode,
+    required String productName,
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : barcode = Value(barcode),
+       productName = Value(productName);
+  static Insertable<BarcodeCacheRow> custom({
+    Expression<String>? barcode,
+    Expression<String>? productName,
+    Expression<DateTime>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (barcode != null) 'barcode': barcode,
+      if (productName != null) 'product_name': productName,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  BarcodeCacheRowsCompanion copyWith({
+    Value<String>? barcode,
+    Value<String>? productName,
+    Value<DateTime>? updatedAt,
+    Value<int>? rowid,
+  }) {
+    return BarcodeCacheRowsCompanion(
+      barcode: barcode ?? this.barcode,
+      productName: productName ?? this.productName,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (barcode.present) {
+      map['barcode'] = Variable<String>(barcode.value);
+    }
+    if (productName.present) {
+      map['product_name'] = Variable<String>(productName.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('BarcodeCacheRowsCompanion(')
+          ..write('barcode: $barcode, ')
+          ..write('productName: $productName, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -1155,6 +1427,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     this,
   );
   late final $MyRecipeRowsTable myRecipeRows = $MyRecipeRowsTable(this);
+  late final $BarcodeCacheRowsTable barcodeCacheRows = $BarcodeCacheRowsTable(
+    this,
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -1163,6 +1438,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     favoriteRows,
     shoppingItemRows,
     myRecipeRows,
+    barcodeCacheRows,
   ];
 }
 
@@ -1826,6 +2102,185 @@ typedef $$MyRecipeRowsTableProcessedTableManager =
       MyRecipeRow,
       PrefetchHooks Function()
     >;
+typedef $$BarcodeCacheRowsTableCreateCompanionBuilder =
+    BarcodeCacheRowsCompanion Function({
+      required String barcode,
+      required String productName,
+      Value<DateTime> updatedAt,
+      Value<int> rowid,
+    });
+typedef $$BarcodeCacheRowsTableUpdateCompanionBuilder =
+    BarcodeCacheRowsCompanion Function({
+      Value<String> barcode,
+      Value<String> productName,
+      Value<DateTime> updatedAt,
+      Value<int> rowid,
+    });
+
+class $$BarcodeCacheRowsTableFilterComposer
+    extends Composer<_$AppDatabase, $BarcodeCacheRowsTable> {
+  $$BarcodeCacheRowsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get barcode => $composableBuilder(
+    column: $table.barcode,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get productName => $composableBuilder(
+    column: $table.productName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$BarcodeCacheRowsTableOrderingComposer
+    extends Composer<_$AppDatabase, $BarcodeCacheRowsTable> {
+  $$BarcodeCacheRowsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get barcode => $composableBuilder(
+    column: $table.barcode,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get productName => $composableBuilder(
+    column: $table.productName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$BarcodeCacheRowsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $BarcodeCacheRowsTable> {
+  $$BarcodeCacheRowsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get barcode =>
+      $composableBuilder(column: $table.barcode, builder: (column) => column);
+
+  GeneratedColumn<String> get productName => $composableBuilder(
+    column: $table.productName,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+}
+
+class $$BarcodeCacheRowsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $BarcodeCacheRowsTable,
+          BarcodeCacheRow,
+          $$BarcodeCacheRowsTableFilterComposer,
+          $$BarcodeCacheRowsTableOrderingComposer,
+          $$BarcodeCacheRowsTableAnnotationComposer,
+          $$BarcodeCacheRowsTableCreateCompanionBuilder,
+          $$BarcodeCacheRowsTableUpdateCompanionBuilder,
+          (
+            BarcodeCacheRow,
+            BaseReferences<
+              _$AppDatabase,
+              $BarcodeCacheRowsTable,
+              BarcodeCacheRow
+            >,
+          ),
+          BarcodeCacheRow,
+          PrefetchHooks Function()
+        > {
+  $$BarcodeCacheRowsTableTableManager(
+    _$AppDatabase db,
+    $BarcodeCacheRowsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$BarcodeCacheRowsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$BarcodeCacheRowsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$BarcodeCacheRowsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> barcode = const Value.absent(),
+                Value<String> productName = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => BarcodeCacheRowsCompanion(
+                barcode: barcode,
+                productName: productName,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String barcode,
+                required String productName,
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => BarcodeCacheRowsCompanion.insert(
+                barcode: barcode,
+                productName: productName,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$BarcodeCacheRowsTable, BarcodeCacheRow>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $BarcodeCacheRowsTable,
+                    BarcodeCacheRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$BarcodeCacheRowsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $BarcodeCacheRowsTable,
+      BarcodeCacheRow,
+      $$BarcodeCacheRowsTableFilterComposer,
+      $$BarcodeCacheRowsTableOrderingComposer,
+      $$BarcodeCacheRowsTableAnnotationComposer,
+      $$BarcodeCacheRowsTableCreateCompanionBuilder,
+      $$BarcodeCacheRowsTableUpdateCompanionBuilder,
+      (
+        BarcodeCacheRow,
+        BaseReferences<_$AppDatabase, $BarcodeCacheRowsTable, BarcodeCacheRow>,
+      ),
+      BarcodeCacheRow,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -1836,4 +2291,6 @@ class $AppDatabaseManager {
       $$ShoppingItemRowsTableTableManager(_db, _db.shoppingItemRows);
   $$MyRecipeRowsTableTableManager get myRecipeRows =>
       $$MyRecipeRowsTableTableManager(_db, _db.myRecipeRows);
+  $$BarcodeCacheRowsTableTableManager get barcodeCacheRows =>
+      $$BarcodeCacheRowsTableTableManager(_db, _db.barcodeCacheRows);
 }

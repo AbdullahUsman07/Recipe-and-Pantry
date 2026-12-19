@@ -1,7 +1,10 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:http/http.dart' as http;
 import 'local/app_database.dart';
+import 'repositories/barcode_repository.dart';
+import 'repositories/drift_barcode_repository.dart';
 import 'repositories/auth_repository.dart';
 import 'repositories/drift_favorites_repository.dart';
 import 'repositories/drift_my_recipes_repository.dart';
@@ -21,6 +24,16 @@ final databaseProvider = Provider<AppDatabase>((ref) {
   final db = AppDatabase();
   ref.onDispose(db.close);
   return db;
+});
+
+final barcodeRepositoryProvider = Provider<BarcodeRepository>((ref) {
+  final client = http.Client();
+  final repository = DriftBarcodeRepository(
+    ref.watch(databaseProvider),
+    client,
+  );
+  ref.onDispose(repository.close);
+  return repository;
 });
 
 final favoritesRepositoryProvider = Provider<FavoritesRepository>(

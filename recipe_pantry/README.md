@@ -20,7 +20,7 @@
 | 05 Item Detail | Taps Delete icon | Opens `"Delete this item?"` dialog, removes item on confirm, pops back | ☑ |
 | 06 Add / Edit | Taps Save with an empty item name | Shows `"Please enter an item name"`, stays on screen | ☑ |
 | 06 Add / Edit | Taps Save with valid fields | Adds/updates item in `pantryProvider`, shows `"Saved"`, pops back | ☑ |
-| 07 Scan Barcode | Toggles torch or switches demo scan state | Updates torch icon / previews Cached, Online, or Unknown state | ☑ |
+| 07 Scan Barcode | Scans a retail barcode with the rear camera | Checks the local barcode cache, then Open Food Facts; unknown/offline codes open manual entry | ☑ |
 | 07 Scan Barcode | Taps Add to Pantry or Enter manually | Adds scanned item to `pantryProvider` or pushes `/add-item` | ☑ |
 | 08 Recipes | Types in Search recipes... or taps category chip | Filters recipe list live by query and category | ☑ |
 | 08 Recipes | Taps any recipe card | Pushes `/recipe-detail/:id` for that exact recipe | ☑ |
@@ -65,7 +65,7 @@ This project uses a **Mixed** persistence architecture built on **Riverpod** and
 | 04 Pantry | Pantry inventory grouped/filtered by storage zone, swipe-to-delete with Undo | Firestore + Drift | Read, Add (Undo), Delete |
 | 05 Item Detail | Single pantry item details, staple star toggle, and delete confirmation | Firestore + Drift | Read, Update, Delete |
 | 06 Add / Edit Item | Create new pantry item or update existing item name, quantity, zone, and expiry | Firestore | Read, Add, Update |
-| 07 Scan Barcode | Scanned product entry saved directly to pantry | Firestore | Add |
+| 07 Scan Barcode | Barcode lookup and product-name cache; scanned products continue to Add Item | Drift + Open Food Facts + Firestore | Read, Add |
 | 08 Recipes | Live recipe search, category filter, and pantry ingredient match percentage | API (TheMealDB) + Firestore | Read |
 | 09 Recipe Detail | Recipe ingredients/instructions matched to pantry, plus adding missing items to list | API (TheMealDB) + Firestore + Drift | Read, Add (to Drift list) |
 | 10 Shopping List | Grocery checklist (`TO BUY` / `IN THE TROLLEY`) and batch move to pantry | Drift + Firestore | Read, Add, Update, Delete |

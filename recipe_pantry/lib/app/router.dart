@@ -68,7 +68,10 @@ final routerProvider = Provider<GoRouter>((ref) {
     ),
     GoRoute(
       path: '/add-item',
-      builder: (context, state) => const AddItemScreen(),
+      builder: (context, state) => AddItemScreen(
+        initialName: state.uri.queryParameters['name'],
+        initialBarcode: state.uri.queryParameters['barcode'],
+      ),
     ),
     GoRoute(
       path: '/edit-item/:id',
