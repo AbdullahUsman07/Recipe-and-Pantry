@@ -22,14 +22,19 @@ final routerProvider = Provider<GoRouter>((ref) {
   final authRepo = ref.read(authRepositoryProvider);
   final notificationService = ref.read(expiryNotificationServiceProvider);
 
-  bool hasSession() => authRepo.currentUser != null;
+  bool hasSession() =>
+      authRepo.currentUser != null || ref.read(offlineGuestModeProvider);
 
   final router = GoRouter(
-    initialLocation: hasSession() || ref.read(offlineGuestModeProvider)
-        ? '/home'
-        : '/welcome',
+    initialLocation: hasSession() ? '/home' : '/welcome',
     redirect: (context, state) {
-      if (state.matchedLocation == '/welcome' && hasSession()) {
+      const publicRoutes = {'/welcome', '/auth'};
+      final location = state.matchedLocation;
+
+      if (!hasSession() && !publicRoutes.contains(location)) {
+        return '/auth';
+      }
+      if (location == '/welcome' && authRepo.currentUser != null) {
         return '/home';
       }
       return null;
@@ -100,6 +105,9 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
     ],
   );
+
+  ref.listen(authStateProvider, (_, _) => router.refresh());
+  ref.listen(offlineGuestModeProvider, (_, _) => router.refresh());
 
   unawaited(
     notificationService

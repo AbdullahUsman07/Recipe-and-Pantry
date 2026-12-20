@@ -330,6 +330,7 @@ class _AddItemScreenState extends ConsumerState<AddItemScreen> {
     return Scaffold(
       appBar: AppBar(
         leading: IconButton(
+          tooltip: 'Close add item',
           icon: const Icon(Icons.close),
           onPressed: () => context.pop(),
         ),
@@ -378,6 +379,7 @@ class _AddItemScreenState extends ConsumerState<AddItemScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 IconButton.outlined(
+                  tooltip: 'Decrease quantity',
                   onPressed: (_parsedQuantity ?? 1) > 1
                       ? () => _stepQuantity(-1)
                       : null,
@@ -422,6 +424,7 @@ class _AddItemScreenState extends ConsumerState<AddItemScreen> {
                 ),
                 const SizedBox(width: 8),
                 IconButton.outlined(
+                  tooltip: 'Increase quantity',
                   onPressed: (_parsedQuantity ?? 1) < _maxQuantity
                       ? () => _stepQuantity(1)
                       : null,

@@ -205,6 +205,7 @@ class _ShoppingListScreenState extends ConsumerState<ShoppingListScreen> {
                   hintText: 'Add an item...',
                   prefixIcon: const Icon(Icons.add),
                   suffixIcon: IconButton(
+                    tooltip: 'Add shopping item',
                     icon: const Icon(Icons.arrow_forward),
                     onPressed: _addNewItem,
                   ),
