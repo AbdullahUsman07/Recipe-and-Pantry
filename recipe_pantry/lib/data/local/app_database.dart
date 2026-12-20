@@ -63,35 +63,35 @@ class AppDatabase extends _$AppDatabase {
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
-        onCreate: (m) async {
-          await m.createAll();
-          for (final item in sampleShoppingItems) {
-            await into(shoppingItemRows).insert(
-              ShoppingItemRowsCompanion.insert(
-                id: item.id,
-                name: item.name,
-                quantity: Value(item.quantity),
-                fromRecipe: Value(item.fromRecipe),
-                checked: Value(item.checked),
-              ),
-            );
-          }
-        },
-        onUpgrade: (m, from, to) async {
-          if (from < 2) {
-            await m.createTable(myRecipeRows);
-          }
-          if (from < 3) {
-            await m.createTable(barcodeCacheRows);
-          }
-        },
-      );
+    onCreate: (m) async {
+      await m.createAll();
+      for (final item in sampleShoppingItems) {
+        await into(shoppingItemRows).insert(
+          ShoppingItemRowsCompanion.insert(
+            id: item.id,
+            name: item.name,
+            quantity: Value(item.quantity),
+            fromRecipe: Value(item.fromRecipe),
+            checked: Value(item.checked),
+          ),
+        );
+      }
+    },
+    onUpgrade: (m, from, to) async {
+      if (from < 2) {
+        await m.createTable(myRecipeRows);
+      }
+      if (from < 3) {
+        await m.createTable(barcodeCacheRows);
+      }
+    },
+  );
 }
 
 QueryExecutor _openConnection() => driftDatabase(
-      name: 'recipe_pantry_db',
-      web: DriftWebOptions(
-        sqlite3Wasm: Uri.parse('sqlite3.wasm'),
-        driftWorker: Uri.parse('drift_worker.js'),
-      ),
-    );
+  name: 'recipe_pantry_db',
+  web: DriftWebOptions(
+    sqlite3Wasm: Uri.parse('sqlite3.wasm'),
+    driftWorker: Uri.parse('drift_worker.js'),
+  ),
+);

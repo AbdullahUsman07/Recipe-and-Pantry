@@ -1,5 +1,4 @@
-
-import '../sample_data.dart';
+import '../entities.dart';
 
 abstract class FavoritesRepository {
   Stream<Set<String>> watchFavoriteIds();

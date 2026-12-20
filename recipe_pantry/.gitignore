@@ -47,3 +47,11 @@ app.*.map.json
 
 
 /lib/firebase_options.dart
+web/firebase-config.json
+
+# Local Firebase setup and signing credentials
+.env
+.env.*
+*.jks
+*.keystore
+ios/Runner/GoogleService-Info.plist

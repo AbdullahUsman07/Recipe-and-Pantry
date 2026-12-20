@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:recipe_pantry/data/app_providers.dart';
+import 'package:recipe_pantry/app/providers.dart';
 import '../../app/spacing.dart';
-import '../../data/sample_data.dart';
-import '../../data/pantry_batch_utils.dart';
+import '../../domain/entities.dart';
+import '../../domain/usecases/pantry_batch_utils.dart';
 import '../widgets/primary_button.dart';
 import '../widgets/screen_body.dart';
 import '../widgets/shared_components.dart';

@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import '../../data/app_providers.dart';
-import '../../data/pantry_batch_utils.dart';
-import '../../data/sample_data.dart';
+import '../../app/providers.dart';
+import '../../domain/entities.dart';
+import '../../domain/usecases/pantry_batch_utils.dart';
 import '../widgets/primary_button.dart';
 import '../widgets/shared_components.dart';
 

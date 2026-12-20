@@ -1,7 +1,7 @@
 import 'package:drift/drift.dart';
 import '../local/app_database.dart';
-import '../sample_data.dart';
-import 'shopping_repository.dart';
+import '../../domain/entities.dart';
+import '../../domain/repositories/shopping_repository.dart';
 
 class DriftShoppingRepository implements ShoppingRepository {
   final AppDatabase _db;
@@ -9,10 +9,10 @@ class DriftShoppingRepository implements ShoppingRepository {
   DriftShoppingRepository(this._db);
 
   @override
-  Stream<List<ShoppingItem>> watchAll() => (_db.select(_db.shoppingItemRows)
-        ..orderBy([(t) => OrderingTerm.desc(t.createdAt)]))
-      .watch()
-      .map(
+  Stream<List<ShoppingItem>> watchAll() =>
+      (_db.select(
+        _db.shoppingItemRows,
+      )..orderBy([(t) => OrderingTerm.desc(t.createdAt)])).watch().map(
         (rows) => rows
             .map(
               (r) => ShoppingItem(
@@ -33,7 +33,9 @@ class DriftShoppingRepository implements ShoppingRepository {
     bool fromRecipe = false,
   }) async {
     final id = 's_${DateTime.now().microsecondsSinceEpoch}';
-    await _db.into(_db.shoppingItemRows).insert(
+    await _db
+        .into(_db.shoppingItemRows)
+        .insert(
           ShoppingItemRowsCompanion.insert(
             id: id,
             name: name,
@@ -48,14 +50,17 @@ class DriftShoppingRepository implements ShoppingRepository {
     List<(String name, String qty)> missing,
   ) async {
     final existingRows = await _db.select(_db.shoppingItemRows).get();
-    final existingNames =
-        existingRows.map((e) => e.name.toLowerCase().trim()).toSet();
+    final existingNames = existingRows
+        .map((e) => e.name.toLowerCase().trim())
+        .toSet();
 
     int offset = 0;
     for (final (name, qty) in missing) {
       if (!existingNames.contains(name.toLowerCase().trim())) {
         final id = 's_${DateTime.now().microsecondsSinceEpoch}_${offset++}';
-        await _db.into(_db.shoppingItemRows).insert(
+        await _db
+            .into(_db.shoppingItemRows)
+            .insert(
               ShoppingItemRowsCompanion.insert(
                 id: id,
                 name: name,
@@ -69,8 +74,9 @@ class DriftShoppingRepository implements ShoppingRepository {
 
   @override
   Future<void> update(ShoppingItem item) =>
-      (_db.update(_db.shoppingItemRows)..where((t) => t.id.equals(item.id)))
-          .write(
+      (_db.update(
+        _db.shoppingItemRows,
+      )..where((t) => t.id.equals(item.id))).write(
         ShoppingItemRowsCompanion(
           name: Value(item.name),
           quantity: Value(item.quantity),
@@ -87,8 +93,9 @@ class DriftShoppingRepository implements ShoppingRepository {
       (_db.delete(_db.shoppingItemRows)..where((t) => t.id.equals(id))).go();
 
   @override
-  Future<void> restore(ShoppingItem item) =>
-      _db.into(_db.shoppingItemRows).insertOnConflictUpdate(
+  Future<void> restore(ShoppingItem item) => _db
+      .into(_db.shoppingItemRows)
+      .insertOnConflictUpdate(
         ShoppingItemRowsCompanion.insert(
           id: item.id,
           name: item.name,
@@ -99,7 +106,7 @@ class DriftShoppingRepository implements ShoppingRepository {
       );
 
   @override
-  Future<void> removeChecked() => (_db.delete(_db.shoppingItemRows)
-        ..where((t) => t.checked.equals(true)))
-      .go();
+  Future<void> removeChecked() => (_db.delete(
+    _db.shoppingItemRows,
+  )..where((t) => t.checked.equals(true))).go();
 }

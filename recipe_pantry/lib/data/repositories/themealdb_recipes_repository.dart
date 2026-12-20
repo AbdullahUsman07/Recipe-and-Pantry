@@ -1,8 +1,8 @@
 import 'dart:async';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
-import '../sample_data.dart';
-import 'recipes_repository.dart';
+import '../../domain/entities.dart';
+import '../../domain/repositories/recipes_repository.dart';
 
 typedef JsonMap = Map<String, dynamic>;
 
@@ -14,7 +14,7 @@ class TheMealDbRecipesRepository implements RecipesRepository {
   final Map<String, JsonMap> _mealJsonCache = {};
 
   TheMealDbRecipesRepository({http.Client? client})
-      : _client = client ?? http.Client();
+    : _client = client ?? http.Client();
 
   Future<JsonMap> _getJson(String path) async {
     final uri = Uri.parse('$_baseUrl/$path');
@@ -110,11 +110,12 @@ class TheMealDbRecipesRepository implements RecipesRepository {
       uniqueIds.take(8).map(_fetchMealDetailJson),
     );
 
-    final recipes = rawMeals
-        .whereType<JsonMap>()
-        .map((m) => _mapMealToRecipe(m, pantryItems))
-        .toList()
-      ..sort((a, b) => b.matchPercent.compareTo(a.matchPercent));
+    final recipes =
+        rawMeals
+            .whereType<JsonMap>()
+            .map((m) => _mapMealToRecipe(m, pantryItems))
+            .toList()
+          ..sort((a, b) => b.matchPercent.compareTo(a.matchPercent));
 
     return recipes;
   }
@@ -131,18 +132,14 @@ class TheMealDbRecipesRepository implements RecipesRepository {
     final meals = data['meals'];
     if (meals is! List) return const [];
 
-    return meals
-        .take(10)
-        .map((m) {
-          final map = m as JsonMap;
-          final id = map['idMeal']?.toString();
-          if (id != null && id.isNotEmpty) {
-            _mealJsonCache[id] = map;
-          }
-          return _mapMealToRecipe(map, pantryItems);
-        })
-        .toList()
-      ..sort((a, b) => b.matchPercent.compareTo(a.matchPercent));
+    return meals.take(10).map((m) {
+      final map = m as JsonMap;
+      final id = map['idMeal']?.toString();
+      if (id != null && id.isNotEmpty) {
+        _mealJsonCache[id] = map;
+      }
+      return _mapMealToRecipe(map, pantryItems);
+    }).toList()..sort((a, b) => b.matchPercent.compareTo(a.matchPercent));
   }
 
   @override
@@ -185,10 +182,7 @@ class TheMealDbRecipesRepository implements RecipesRepository {
     return _mapMealToRecipe(mealMap, pantryItems);
   }
 
-  RecipeItem _mapMealToRecipe(
-    JsonMap meal,
-    List<PantryItem> pantryItems,
-  ) {
+  RecipeItem _mapMealToRecipe(JsonMap meal, List<PantryItem> pantryItems) {
     final pantryNames = pantryItems
         .where((p) => p.status != FreshnessStatus.expired)
         .map((p) => p.name.trim().toLowerCase())
@@ -244,7 +238,8 @@ class TheMealDbRecipesRepository implements RecipesRepository {
       inPantryIngredients: inPantry,
       missingIngredients: missing,
       ingredients: ingredients,
-      instructions: meal['strInstructions']?.toString().trim() ??
+      instructions:
+          meal['strInstructions']?.toString().trim() ??
           'No instructions provided.',
       imageUrl: meal['strMealThumb']?.toString(),
     );

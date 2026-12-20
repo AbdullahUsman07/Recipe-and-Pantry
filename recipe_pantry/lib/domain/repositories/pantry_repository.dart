@@ -1,5 +1,4 @@
-import '../sample_data.dart';
-import '../recipe_deduction.dart';
+import '../entities.dart';
 
 enum PantrySyncState { synced, pending, offline }
 

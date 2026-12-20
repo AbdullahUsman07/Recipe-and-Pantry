@@ -6,8 +6,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
-import '../../data/app_providers.dart';
-import '../../data/repositories/barcode_repository.dart';
+import '../../app/providers.dart';
+import '../../domain/repositories/barcode_repository.dart';
 
 class ScanBarcodeScreen extends ConsumerStatefulWidget {
   const ScanBarcodeScreen({super.key});

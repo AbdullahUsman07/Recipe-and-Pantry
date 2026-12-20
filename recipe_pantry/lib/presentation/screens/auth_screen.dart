@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../app/spacing.dart';
-import '../../data/app_providers.dart';
-import '../../data/repositories/auth_repository.dart';
-import '../../data/sample_data.dart';
+import '../../app/providers.dart';
+import '../../domain/entities.dart';
+import '../../domain/repositories/auth_repository.dart';
 import '../widgets/primary_button.dart';
 import '../widgets/screen_body.dart';
 

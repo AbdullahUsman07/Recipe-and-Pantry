@@ -1,19 +1,5 @@
-import 'sample_data.dart';
+import '../entities.dart';
 import 'pantry_batch_utils.dart';
-
-class PantryDeduction {
-  final String itemId;
-  final String ingredientName;
-  final double amount;
-  final String unit;
-
-  const PantryDeduction({
-    required this.itemId,
-    required this.ingredientName,
-    required this.amount,
-    required this.unit,
-  });
-}
 
 class DeductionCandidate {
   final String ingredientName;
@@ -145,7 +131,10 @@ double? _parseAmount(String raw) {
   final numerator = double.tryParse(fraction[0].trim());
   final denominator = double.tryParse(fraction[1].trim());
   final whole = parts.length == 2 ? double.tryParse(parts.first) : 0;
-  if (numerator == null || denominator == null || denominator == 0 || whole == null) {
+  if (numerator == null ||
+      denominator == null ||
+      denominator == 0 ||
+      whole == null) {
     return null;
   }
   return whole + numerator / denominator;
@@ -251,7 +240,10 @@ List<DeductionCandidate> buildDeductionCandidates({
               batch.expiresAt == null ||
               !_dateOnly(batch.expiresAt!).isBefore(currentDay),
         )
-        .map((batch) => (batch: batch, measure: _parseMeasure(batch.quantity, name)))
+        .map(
+          (batch) =>
+              (batch: batch, measure: _parseMeasure(batch.quantity, name)),
+        )
         .where((entry) => entry.measure != null)
         .toList();
     if (parsedBatches.isEmpty) {
@@ -268,12 +260,8 @@ List<DeductionCandidate> buildDeductionCandidates({
 
     final pantryUnit = parsedBatches.first.measure!.unit;
     final reserved = remainingByItem[pantryItem.id];
-    final available = reserved?.amount ??
-        _availableAmount(
-          parsedBatches,
-          pantryUnit,
-          name,
-        );
+    final available =
+        reserved?.amount ?? _availableAmount(parsedBatches, pantryUnit, name);
     remainingByItem.putIfAbsent(
       pantryItem.id,
       () => (unit: pantryUnit, amount: available),
@@ -319,7 +307,10 @@ List<DeductionCandidate> buildDeductionCandidates({
   }).toList();
 }
 
-PantryItem? _findPantryItem(String ingredientName, List<PantryItem> pantryItems) {
+PantryItem? _findPantryItem(
+  String ingredientName,
+  List<PantryItem> pantryItems,
+) {
   final ingredient = ingredientName.trim().toLowerCase();
   for (final item in pantryItems) {
     final pantryName = item.name.trim().toLowerCase();
@@ -421,8 +412,12 @@ List<PantryBatch> deductFifoBatches({
     final consumed = remaining < availableInDeductionUnit
         ? remaining
         : availableInDeductionUnit;
-    final consumedInBatchUnit =
-        _convertAmount(consumed, unit, parsed.unit, ingredientName);
+    final consumedInBatchUnit = _convertAmount(
+      consumed,
+      unit,
+      parsed.unit,
+      ingredientName,
+    );
     if (consumedInBatchUnit == null) continue;
     final remainingInBatch = parsed.amount - consumedInBatchUnit;
     remaining -= consumed;

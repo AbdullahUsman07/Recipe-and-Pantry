@@ -2,8 +2,8 @@ import 'dart:convert';
 
 import 'package:drift/drift.dart';
 import '../local/app_database.dart';
-import '../sample_data.dart';
-import 'my_recipes_repository.dart';
+import '../../domain/entities.dart';
+import '../../domain/repositories/my_recipes_repository.dart';
 
 class DriftMyRecipesRepository implements MyRecipesRepository {
   final AppDatabase _db;

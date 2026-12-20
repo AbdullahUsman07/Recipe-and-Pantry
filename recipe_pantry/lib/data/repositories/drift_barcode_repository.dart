@@ -5,7 +5,7 @@ import 'package:drift/drift.dart';
 import 'package:http/http.dart' as http;
 
 import '../local/app_database.dart';
-import 'barcode_repository.dart';
+import '../../domain/repositories/barcode_repository.dart';
 
 class DriftBarcodeRepository implements BarcodeRepository {
   final AppDatabase _database;

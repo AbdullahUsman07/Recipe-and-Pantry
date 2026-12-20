@@ -1,38 +1,48 @@
-import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'app/router.dart';
-import 'app/theme.dart';
-import 'data/app_providers.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'firebase_options.dart';
+
+import 'app/firebase_config.dart';
+import 'app/providers.dart';
+import 'app/router.dart';
+import 'app/theme.dart';
+import 'presentation/screens/startup_failure_screen.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await Firebase.initializeApp(
-    options: DefaultFirebaseOptions.currentPlatform,
-  );
-  // Wait for persisted Firebase Auth state (important on web) before building router.
   try {
+    await Firebase.initializeApp(options: firebaseOptions);
     await FirebaseAuth.instance.authStateChanges().first.timeout(
-          const Duration(seconds: 3),
-          onTimeout: () => FirebaseAuth.instance.currentUser,
-        );
-  } catch (_) {}
-  final preferences = await SharedPreferences.getInstance();
-  final offlineGuestAtStartup =
-      preferences.getBool(offlineGuestModePreferenceKey) ?? false;
-  runApp(
-    ProviderScope(
-      overrides: [
-        offlineGuestInitialValueProvider.overrideWithValue(
-          offlineGuestAtStartup,
-        ),
-      ],
-      child: const RecipePantryApp(),
-    ),
-  );
+      const Duration(seconds: 3),
+      onTimeout: () => FirebaseAuth.instance.currentUser,
+    );
+    final preferences = await SharedPreferences.getInstance();
+    final offlineGuestAtStartup =
+        preferences.getBool(offlineGuestModePreferenceKey) ?? false;
+    runApp(
+      ProviderScope(
+        overrides: [
+          offlineGuestInitialValueProvider.overrideWithValue(
+            offlineGuestAtStartup,
+          ),
+        ],
+        child: const RecipePantryApp(),
+      ),
+    );
+  } on Object catch (error, stackTrace) {
+    FlutterError.reportError(
+      FlutterErrorDetails(
+        exception: error,
+        stack: stackTrace,
+        library: 'app startup',
+      ),
+    );
+    runApp(
+      const MaterialApp(home: StartupFailureScreen()),
+    );
+  }
 }
 
 class RecipePantryApp extends ConsumerWidget {

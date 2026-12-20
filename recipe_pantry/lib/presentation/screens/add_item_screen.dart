@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import '../../data/app_providers.dart';
-import '../../data/sample_data.dart';
+import '../../app/providers.dart';
+import '../../domain/entities.dart';
 import '../widgets/primary_button.dart';
 import '../widgets/shared_components.dart';
 
@@ -37,6 +37,18 @@ class _AddItemScreenState extends ConsumerState<AddItemScreen> {
 
   static const _zones = ['Fridge', 'Freezer', 'Pantry', 'Spices'];
   static const _units = ['pcs', 'g', 'kg', 'L', 'ml'];
+  static const sampleIngredientSuggestions = [
+    'Chicken',
+    'Chicken Breast',
+    'Chicken Stock',
+    'Milk',
+    'Yoghurt',
+    'Butter',
+    'Basmati rice',
+    'Chickpeas',
+    'Fettuccine',
+    'Parmesan',
+  ];
   static const Map<String, double> _maxQuantityByUnit = {
     'pcs': 10000,
     'kg': 1000,
@@ -50,7 +62,8 @@ class _AddItemScreenState extends ConsumerState<AddItemScreen> {
   String _formatQuantity(double qty) =>
       qty == qty.truncateToDouble() ? qty.toInt().toString() : qty.toString();
 
-  double? get _parsedQuantity => double.tryParse(_quantityController.text.trim());
+  double? get _parsedQuantity =>
+      double.tryParse(_quantityController.text.trim());
 
   void _stepQuantity(int delta) {
     final current = _parsedQuantity ?? 1;
@@ -107,7 +120,8 @@ class _AddItemScreenState extends ConsumerState<AddItemScreen> {
 
   Future<PantryItem?> _findDuplicateByName(String name) async {
     final normalized = name.trim().toLowerCase();
-    final items = ref.read(pantryProvider).value ??
+    final items =
+        ref.read(pantryProvider).value ??
         await ref.read(pantryRepositoryProvider).getAllOnce();
     for (final item in items) {
       if (item.id == _existingItem?.id) continue;
@@ -178,11 +192,14 @@ class _AddItemScreenState extends ConsumerState<AddItemScreen> {
         final existing = items[idx];
         _existingItem = existing;
         _nameController.text = existing.name;
-        _selectedZone = _zones.contains(existing.zone) ? existing.zone : 'Pantry';
+        _selectedZone = _zones.contains(existing.zone)
+            ? existing.zone
+            : 'Pantry';
         _noExpiry = existing.status == FreshnessStatus.noExpiry;
         if (existing.expiryLabel.startsWith('Expires on ')) {
-          final existingDate =
-              existing.expiryLabel.replaceFirst('Expires on ', '').trim();
+          final existingDate = existing.expiryLabel
+              .replaceFirst('Expires on ', '')
+              .trim();
           if (_parseDate(existingDate) != null) {
             _expiryController.text = existingDate;
           }
@@ -233,8 +250,7 @@ class _AddItemScreenState extends ConsumerState<AddItemScreen> {
     final expiryLabel = _noExpiry || expiryText.isEmpty
         ? 'No expiry date'
         : 'Expires on $expiryText';
-    final status =
-        _noExpiry ? FreshnessStatus.noExpiry : FreshnessStatus.fresh;
+    final status = _noExpiry ? FreshnessStatus.noExpiry : FreshnessStatus.fresh;
 
     try {
       final repo = ref.read(pantryRepositoryProvider);
@@ -255,7 +271,9 @@ class _AddItemScreenState extends ConsumerState<AddItemScreen> {
             ],
           ),
         );
-        if (duplicate != null && widget.itemId != null && _existingItem != null) {
+        if (duplicate != null &&
+            widget.itemId != null &&
+            _existingItem != null) {
           await repo.remove(_existingItem!.id);
           await ref
               .read(favoritesRepositoryProvider)
@@ -297,9 +315,9 @@ class _AddItemScreenState extends ConsumerState<AddItemScreen> {
       context.pop();
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Could not save: $e')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Could not save: $e')));
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -319,7 +337,10 @@ class _AddItemScreenState extends ConsumerState<AddItemScreen> {
         actions: [
           TextButton(
             onPressed: _save,
-            child: const Text('Save', style: TextStyle(fontWeight: FontWeight.bold)),
+            child: const Text(
+              'Save',
+              style: TextStyle(fontWeight: FontWeight.bold),
+            ),
           ),
         ],
       ),
@@ -335,8 +356,9 @@ class _AddItemScreenState extends ConsumerState<AddItemScreen> {
                 hintText: 'e.g., Chicken Breast, Milk',
                 prefixIcon: Icon(Icons.search),
               ),
-              validator: (v) =>
-                  (v == null || v.trim().isEmpty) ? 'Please enter a title' : null,
+              validator: (v) => (v == null || v.trim().isEmpty)
+                  ? 'Please enter a title'
+                  : null,
             ),
             const SizedBox(height: 8),
             Wrap(
@@ -345,7 +367,8 @@ class _AddItemScreenState extends ConsumerState<AddItemScreen> {
               children: sampleIngredientSuggestions.take(4).map((suggestion) {
                 return ActionChip(
                   label: Text(suggestion),
-                  onPressed: () => setState(() => _nameController.text = suggestion),
+                  onPressed: () =>
+                      setState(() => _nameController.text = suggestion),
                 );
               }).toList(),
             ),
@@ -368,8 +391,9 @@ class _AddItemScreenState extends ConsumerState<AddItemScreen> {
                     controller: _quantityController,
                     textAlign: TextAlign.center,
                     autovalidateMode: AutovalidateMode.onUserInteraction,
-                    keyboardType:
-                        const TextInputType.numberWithOptions(decimal: true),
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
                     inputFormatters: [
                       FilteringTextInputFormatter.allow(
                         RegExp(r'^\d{0,5}(\.\d{0,2})?$'),
@@ -378,8 +402,10 @@ class _AddItemScreenState extends ConsumerState<AddItemScreen> {
                     decoration: const InputDecoration(
                       labelText: 'Qty',
                       errorMaxLines: 2,
-                      contentPadding:
-                          EdgeInsets.symmetric(horizontal: 8, vertical: 12),
+                      contentPadding: EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 12,
+                      ),
                     ),
                     onChanged: (_) => setState(() {}),
                     validator: (v) {

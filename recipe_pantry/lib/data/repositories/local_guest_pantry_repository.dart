@@ -4,10 +4,11 @@ import 'dart:math';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../pantry_batch_utils.dart';
-import '../recipe_deduction.dart';
-import '../sample_data.dart';
-import 'pantry_repository.dart';
+import '../../domain/entities.dart';
+import '../../domain/repositories/pantry_repository.dart';
+import '../../domain/usecases/pantry_batch_utils.dart';
+import '../../domain/usecases/recipe_deduction.dart';
+import '../mappers/pantry_batch_mapper.dart';
 
 class LocalGuestPantryRepository implements PantryRepository {
   static const _storageKey = 'offlineGuestPantryItems';
@@ -128,9 +129,7 @@ class LocalGuestPantryRepository implements PantryRepository {
   }
 
   @override
-  Future<Set<String>> deductFromPantry(
-    List<PantryDeduction> deductions,
-  ) async {
+  Future<Set<String>> deductFromPantry(List<PantryDeduction> deductions) async {
     if (deductions.isEmpty) return const {};
     final depletedIds = <String>{};
     await _mutate((items) {
@@ -257,7 +256,7 @@ class LocalGuestPantryRepository implements PantryRepository {
     'expiryLabel': item.expiryLabel,
     'status': item.status.name,
     'isFavorite': item.isFavorite,
-    'batches': item.batches.map((batch) => batch.toMap()).toList(),
+    'batches': item.batches.map(pantryBatchToMap).toList(),
   };
 
   PantryItem _itemFromMap(Map<String, dynamic> map) {
@@ -278,9 +277,8 @@ class LocalGuestPantryRepository implements PantryRepository {
           ? rawBatches
                 .whereType<Map>()
                 .map(
-                  (batch) => PantryBatch.fromMap(
-                    Map<String, dynamic>.from(batch),
-                  ),
+                  (batch) =>
+                      pantryBatchFromMap(Map<String, dynamic>.from(batch)),
                 )
                 .toList()
           : const [],

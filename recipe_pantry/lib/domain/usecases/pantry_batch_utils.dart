@@ -1,4 +1,4 @@
-import 'sample_data.dart';
+import '../entities.dart';
 
 final _quantityPattern = RegExp(
   r'^((?:\d+(?:\.\d+)?\s+)?\d+/\d+|\d+(?:\.\d+)?)\s*([^\s]+)$',
@@ -58,11 +58,15 @@ DateTime? parseExpiryLabel(String label) {
 
   final relative = _relativeExpiryPattern.firstMatch(label);
   if (relative != null) {
-    return _dateOnly(DateTime.now()).add(Duration(days: int.parse(relative[1]!)));
+    return _dateOnly(
+      DateTime.now(),
+    ).add(Duration(days: int.parse(relative[1]!)));
   }
   final past = _pastExpiryPattern.firstMatch(label);
   if (past != null) {
-    return _dateOnly(DateTime.now()).subtract(Duration(days: int.parse(past[1]!)));
+    return _dateOnly(
+      DateTime.now(),
+    ).subtract(Duration(days: int.parse(past[1]!)));
   }
   return null;
 }
@@ -89,7 +93,9 @@ String latestBatchExpiryLabel(PantryItem item) {
 
 FreshnessStatus freshnessStatusFor(DateTime? expiresAt, {DateTime? today}) {
   if (expiresAt == null) return FreshnessStatus.noExpiry;
-  final days = _dateOnly(expiresAt).difference(_dateOnly(today ?? DateTime.now())).inDays;
+  final days = _dateOnly(
+    expiresAt,
+  ).difference(_dateOnly(today ?? DateTime.now())).inDays;
   if (days < 0) return FreshnessStatus.expired;
   if (days <= 3) return FreshnessStatus.expiringSoon;
   return FreshnessStatus.fresh;
@@ -138,16 +144,17 @@ String formatBatchSummary(PantryItem item, {DateTime? today}) {
       return _dateOnly(a.expiresAt!).compareTo(_dateOnly(b.expiresAt!));
     });
   final currentDay = _dateOnly(today ?? DateTime.now());
-  return batches.indexed.map((entry) {
-    final (index, batch) = entry;
-    if (index == batches.length - 1 || batch.expiresAt == null) {
-      return batch.quantity;
-    }
-    final days =
-        _dateOnly(batch.expiresAt!).difference(currentDay).inDays;
-    final expiry = days < 0 ? 'EXPIRED' : '${days}D E';
-    return '${batch.quantity} ($expiry)';
-  }).join(', ');
+  return batches.indexed
+      .map((entry) {
+        final (index, batch) = entry;
+        if (index == batches.length - 1 || batch.expiresAt == null) {
+          return batch.quantity;
+        }
+        final days = _dateOnly(batch.expiresAt!).difference(currentDay).inDays;
+        final expiry = days < 0 ? 'EXPIRED' : '${days}D E';
+        return '${batch.quantity} ($expiry)';
+      })
+      .join(', ');
 }
 
 ({double amount, String unit})? parseQuantity(String quantity) {
@@ -180,7 +187,10 @@ String totalBatchQuantity(List<PantryBatch> batches) {
     if (current == null) {
       groups[family] = (unit: unit, amount: baseAmount);
     } else {
-      groups[family] = (unit: current.unit, amount: current.amount + baseAmount);
+      groups[family] = (
+        unit: current.unit,
+        amount: current.amount + baseAmount,
+      );
     }
   }
 
@@ -188,11 +198,13 @@ String totalBatchQuantity(List<PantryBatch> batches) {
     return batches.map((batch) => batch.quantity).join(' + ');
   }
   if (groups.isEmpty) return batches.map((batch) => batch.quantity).join(' + ');
-  return groups.values.map((group) {
-    final unitInfo = _knownUnits[group.unit.toLowerCase()];
-    final amount = group.amount / (unitInfo?.factor ?? 1);
-    return '${_formatAmount(amount)} ${group.unit}';
-  }).join(' + ');
+  return groups.values
+      .map((group) {
+        final unitInfo = _knownUnits[group.unit.toLowerCase()];
+        final amount = group.amount / (unitInfo?.factor ?? 1);
+        return '${_formatAmount(amount)} ${group.unit}';
+      })
+      .join(' + ');
 }
 
 double? _parseFraction(String numeratorText, String denominatorText) {

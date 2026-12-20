@@ -1,10 +1,11 @@
 import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import '../sample_data.dart';
-import '../pantry_batch_utils.dart';
-import '../recipe_deduction.dart';
-import 'pantry_repository.dart';
+import '../../domain/entities.dart';
+import '../../domain/repositories/pantry_repository.dart';
+import '../../domain/usecases/pantry_batch_utils.dart';
+import '../../domain/usecases/recipe_deduction.dart';
+import '../mappers/pantry_batch_mapper.dart';
 
 class FirestorePantryRepository implements PantryRepository {
   final FirebaseFirestore _firestore;
@@ -42,10 +43,12 @@ class FirestorePantryRepository implements PantryRepository {
       status: _parseStatus(m['status'] as String?),
       batches: rawBatches is List
           ? rawBatches
-              .whereType<Map>()
-              .map((batch) =>
-                  PantryBatch.fromMap(Map<String, dynamic>.from(batch)))
-              .toList()
+                .whereType<Map>()
+                .map(
+                  (batch) =>
+                      pantryBatchFromMap(Map<String, dynamic>.from(batch)),
+                )
+                .toList()
           : const [],
     );
   }
@@ -62,18 +65,18 @@ class FirestorePantryRepository implements PantryRepository {
   }
 
   Map<String, dynamic> _pantryFields(PantryItem item) => {
-        'name': item.name,
-        'quantity': item.quantity,
-        'zone': item.zone,
-        'expiryLabel': item.expiryLabel,
-        'status': item.status.name,
-        'batches': item.batches.map((batch) => batch.toMap()).toList(),
-      };
+    'name': item.name,
+    'quantity': item.quantity,
+    'zone': item.zone,
+    'expiryLabel': item.expiryLabel,
+    'status': item.status.name,
+    'batches': item.batches.map(pantryBatchToMap).toList(),
+  };
 
   Map<String, dynamic> _itemToMap(PantryItem item) => {
-        ..._pantryFields(item),
-        'createdAt': FieldValue.serverTimestamp(),
-      };
+    ..._pantryFields(item),
+    'createdAt': FieldValue.serverTimestamp(),
+  };
 
   @override
   Stream<List<PantryItem>> watchAll() => _col
@@ -109,9 +112,10 @@ class FirestorePantryRepository implements PantryRepository {
   Future<void> syncNow() async {
     await _firestore.enableNetwork();
     await _firestore.waitForPendingWrites().timeout(
-          const Duration(seconds: 8),
-          onTimeout: () => throw TimeoutException('Still offline — will sync when online.'),
-        );
+      const Duration(seconds: 8),
+      onTimeout: () =>
+          throw TimeoutException('Still offline — will sync when online.'),
+    );
   }
 
   Future<void> _commitWrite(Future<void> writeFuture) async {
@@ -147,9 +151,7 @@ class FirestorePantryRepository implements PantryRepository {
   Future<void> update(PantryItem item) {
     final collection = _col;
     return _commitWrite(
-      collection.doc(item.id).update({
-        ..._pantryFields(item),
-      }),
+      collection.doc(item.id).update({..._pantryFields(item)}),
     );
   }
 
@@ -157,7 +159,8 @@ class FirestorePantryRepository implements PantryRepository {
   Future<void> remove(String id) => _col.doc(id).delete();
 
   @override
-  Future<void> restore(PantryItem item) => _col.doc(item.id).set(_itemToMap(item));
+  Future<void> restore(PantryItem item) =>
+      _col.doc(item.id).set(_itemToMap(item));
 
   @override
   Future<void> mergeItems(List<PantryItem> items) async {
@@ -165,7 +168,9 @@ class FirestorePantryRepository implements PantryRepository {
     final collection = _col;
     const maxBatchSize = 450;
     for (var i = 0; i < items.length; i += maxBatchSize) {
-      final end = (i + maxBatchSize < items.length) ? i + maxBatchSize : items.length;
+      final end = (i + maxBatchSize < items.length)
+          ? i + maxBatchSize
+          : items.length;
       final batch = _firestore.batch();
       for (final item in items.sublist(i, end)) {
         // Preserve document IDs so local Drift favorites remain linked.
@@ -219,8 +224,9 @@ class FirestorePantryRepository implements PantryRepository {
     const maxBatchSize = 450;
     final items = updatedItems.values.toList();
     for (var i = 0; i < items.length; i += maxBatchSize) {
-      final end =
-          (i + maxBatchSize < items.length) ? i + maxBatchSize : items.length;
+      final end = (i + maxBatchSize < items.length)
+          ? i + maxBatchSize
+          : items.length;
       final writeBatch = _firestore.batch();
       for (final item in items.sublist(i, end)) {
         final ref = collection.doc(item.id);
@@ -235,17 +241,13 @@ class FirestorePantryRepository implements PantryRepository {
   }
 
   @override
-  Future<Set<String>> deductFromPantry(
-    List<PantryDeduction> deductions,
-  ) async {
+  Future<Set<String>> deductFromPantry(List<PantryDeduction> deductions) async {
     if (deductions.isEmpty) return const {};
 
     final collection = _col;
     final deductionsByItem = <String, List<PantryDeduction>>{};
     for (final deduction in deductions) {
-      deductionsByItem
-          .putIfAbsent(deduction.itemId, () => [])
-          .add(deduction);
+      deductionsByItem.putIfAbsent(deduction.itemId, () => []).add(deduction);
     }
 
     return _firestore.runTransaction<Set<String>>((transaction) async {
@@ -262,7 +264,9 @@ class FirestorePantryRepository implements PantryRepository {
         final snapshot = entry.value;
         final data = snapshot.data();
         if (!snapshot.exists || data == null) {
-          throw StateError('A pantry item changed before preparation. Refresh and try again.');
+          throw StateError(
+            'A pantry item changed before preparation. Refresh and try again.',
+          );
         }
         items[entry.key] = _mapToItem(entry.key, data);
       }

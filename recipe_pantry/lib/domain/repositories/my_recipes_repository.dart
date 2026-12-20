@@ -1,4 +1,4 @@
-import '../sample_data.dart';
+import '../entities.dart';
 
 abstract class MyRecipesRepository {
   Stream<List<MyRecipeEntry>> watchAll();

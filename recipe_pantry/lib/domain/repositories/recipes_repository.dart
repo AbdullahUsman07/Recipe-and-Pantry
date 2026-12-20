@@ -1,8 +1,6 @@
+import '../entities.dart';
 
-
-import '../sample_data.dart';
-
-class RecipeApiException implements Exception{
+class RecipeApiException implements Exception {
   final String message;
   RecipeApiException(this.message);
 
@@ -10,7 +8,7 @@ class RecipeApiException implements Exception{
   String toString() => message;
 }
 
-abstract class RecipesRepository{
+abstract class RecipesRepository {
   Future<List<RecipeItem>> getRecipesForPantry(List<PantryItem> pantryItems);
 
   Future<List<RecipeItem>> searchRecipes(
@@ -23,9 +21,5 @@ abstract class RecipesRepository{
     List<PantryItem> pantryItems,
   );
 
-  Future<RecipeItem?> getRecipeById(
-    String id,
-    List<PantryItem> pantryItems,
-  );
+  Future<RecipeItem?> getRecipeById(String id, List<PantryItem> pantryItems);
 }
-

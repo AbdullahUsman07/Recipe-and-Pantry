@@ -1,5 +1,17 @@
 # recipe_pantry
 
+## Firebase local configuration
+
+Firebase platform configuration is intentionally kept out of version control. The local web configuration is in `web/firebase-config.json` (ignored by Git). Run Chrome from the `recipe_pantry/` folder with:
+
+```sh
+flutter run -d chrome --dart-define-from-file=web/firebase-config.json
+```
+
+If that local file is missing, create it from Firebase Console → Project settings → General → Your apps → Web app. Use a JSON object with the `FIREBASE_API_KEY`, `FIREBASE_APP_ID`, `FIREBASE_MESSAGING_SENDER_ID`, `FIREBASE_PROJECT_ID`, `FIREBASE_AUTH_DOMAIN`, and `FIREBASE_STORAGE_BUCKET` fields. For Android/iOS, place `google-services.json` in `android/app/` or `GoogleService-Info.plist` in `ios/Runner/`; the Android Google Services Gradle plugin is applied only when its JSON file is present.
+
+Do not commit Firebase configuration files, `.env` files, or signing credentials. Client Firebase API keys are not server credentials; restrict them in Firebase/Google Cloud settings and never put service-account keys in the app.
+
 ## Audit and Event Map
 
 | Screen | What the user does | What the app does | Done |
@@ -53,8 +65,10 @@ Guest mode can also start without connectivity. In that case, pantry items are s
 
 ## Data
 
-### Architecture & Chosen Paths (Mixed)
-This project uses a **Mixed** persistence architecture built on **Riverpod** and the **Repository Pattern**. UI screens communicate exclusively with abstract repository contracts (`AuthRepository`, `PantryRepository`, `FavoritesRepository`, `ShoppingRepository`, `RecipesRepository`) and never call Drift, Cloud Firestore, or `http` directly.
+### Clean Architecture & Chosen Paths (Mixed)
+The app separates `lib/domain/` entities, repository contracts, and use cases from `lib/data/` persistence/API implementations. `lib/app/providers.dart` composes those implementations with Riverpod, while `lib/presentation/` contains the screens and widgets. UI screens communicate through providers and domain contracts rather than calling Drift, Cloud Firestore, or `http` directly.
+
+The app uses a **Mixed** persistence architecture:
 
 - **Path A — Drift (Local SQLite):** Offline persistence for the Shopping List (`ShoppingItemRows`) and starred pantry staples (`FavoriteRows`).
 - **Path B — Firebase Auth & Cloud Firestore:** Email/Password authentication, Anonymous guest sessions with account linking, and cloud-synced pantry inventory (`users/{uid}/pantry`) with offline disk caching (`persistenceEnabled: true`).

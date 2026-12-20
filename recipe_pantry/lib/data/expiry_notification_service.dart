@@ -6,8 +6,8 @@ import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:timezone/data/latest.dart' as tz_data;
 import 'package:timezone/timezone.dart' as tz;
 
-import 'pantry_batch_utils.dart';
-import 'sample_data.dart';
+import '../domain/entities.dart';
+import '../domain/usecases/pantry_batch_utils.dart';
 
 class ExpiryNotificationService {
   static const _payload = 'expiry-expiring-soon';

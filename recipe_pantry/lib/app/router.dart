@@ -5,7 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:recipe_pantry/presentation/screens/home_screen.dart';
 
-import '../data/app_providers.dart';
+import 'providers.dart';
 import '../presentation/screens/recipe_detail_screen.dart';
 import '../presentation/screens/welcome_screen.dart';
 import '../presentation/screens/auth_screen.dart';
@@ -35,77 +35,69 @@ final routerProvider = Provider<GoRouter>((ref) {
       return null;
     },
     routes: [
-    GoRoute(
-      path: '/welcome',
-      builder: (context, state) => const WelcomeScreen(),
-    ),
-    GoRoute(
-      path: '/auth',
-      builder: (context, state) => const AuthScreen(),
-    ),
-    ShellRoute(
-      builder: (context, state, child) => MainNavShell(
-        location: state.uri.path,
-        child: child,
+      GoRoute(
+        path: '/welcome',
+        builder: (context, state) => const WelcomeScreen(),
       ),
-      routes: [
-        GoRoute(
-          path: '/home',
-          builder: (context, state) => const HomeScreen(),
-        ),
-        GoRoute(
-          path: '/pantry',
-          builder: (context, state) => PantryScreen(
-            initialFilter: state.uri.queryParameters['filter'],
+      GoRoute(path: '/auth', builder: (context, state) => const AuthScreen()),
+      ShellRoute(
+        builder: (context, state, child) =>
+            MainNavShell(location: state.uri.path, child: child),
+        routes: [
+          GoRoute(
+            path: '/home',
+            builder: (context, state) => const HomeScreen(),
           ),
-        ),
-        GoRoute(
-          path: '/recipes',
-          builder: (context, state) => const RecipesScreen(),
-        ),
-        GoRoute(
-          path: '/my-recipes',
-          builder: (context, state) => const MyRecipesScreen(),
-        ),
-        GoRoute(
-          path: '/shopping-list',
-          builder: (context, state) => const ShoppingListScreen(),
-        ),
-      ],
-    ),
-    GoRoute(
-      path: '/add-item',
-      builder: (context, state) => AddItemScreen(
-        initialName: state.uri.queryParameters['name'],
-        initialBarcode: state.uri.queryParameters['barcode'],
+          GoRoute(
+            path: '/pantry',
+            builder: (context, state) => PantryScreen(
+              initialFilter: state.uri.queryParameters['filter'],
+            ),
+          ),
+          GoRoute(
+            path: '/recipes',
+            builder: (context, state) => const RecipesScreen(),
+          ),
+          GoRoute(
+            path: '/my-recipes',
+            builder: (context, state) => const MyRecipesScreen(),
+          ),
+          GoRoute(
+            path: '/shopping-list',
+            builder: (context, state) => const ShoppingListScreen(),
+          ),
+        ],
       ),
-    ),
-    GoRoute(
-      path: '/edit-item/:id',
-      builder: (context, state) => AddItemScreen(
-        itemId: state.pathParameters['id'],
+      GoRoute(
+        path: '/add-item',
+        builder: (context, state) => AddItemScreen(
+          initialName: state.uri.queryParameters['name'],
+          initialBarcode: state.uri.queryParameters['barcode'],
+        ),
       ),
-    ),
-    GoRoute(
-      path: '/scan',
-      builder: (context, state) => const ScanBarcodeScreen(),
-    ),
-    GoRoute(
-      path: '/item-detail/:id',
-      builder: (context, state) => ItemDetailScreen(
-        itemId: state.pathParameters['id']!,
+      GoRoute(
+        path: '/edit-item/:id',
+        builder: (context, state) =>
+            AddItemScreen(itemId: state.pathParameters['id']),
       ),
-    ),
-    GoRoute(
-      path: '/recipe-detail/:id',
-      builder: (context, state) => RecipeDetailScreen(
-        recipeId: state.pathParameters['id']!,
+      GoRoute(
+        path: '/scan',
+        builder: (context, state) => const ScanBarcodeScreen(),
       ),
-    ),
-    GoRoute(
-      path: '/settings',
-      builder: (context, state) => const SettingsScreen(),
-    ),
+      GoRoute(
+        path: '/item-detail/:id',
+        builder: (context, state) =>
+            ItemDetailScreen(itemId: state.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: '/recipe-detail/:id',
+        builder: (context, state) =>
+            RecipeDetailScreen(recipeId: state.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: '/settings',
+        builder: (context, state) => const SettingsScreen(),
+      ),
     ],
   );
 
@@ -131,11 +123,7 @@ class MainNavShell extends StatelessWidget {
   final String location;
   final Widget child;
 
-  const MainNavShell({
-    super.key,
-    required this.location,
-    required this.child,
-  });
+  const MainNavShell({super.key, required this.location, required this.child});
 
   int _currentIndex() {
     if (location.startsWith('/pantry')) return 1;
